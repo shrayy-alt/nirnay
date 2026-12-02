@@ -62,4 +62,4 @@ def render(case_summary: CaseSummary) -> None:
 
     st.subheader("Community Workshop Permit — Audited Evidence Schema")
     schema_df = pd.DataFrame(schema_as_records())
-    st.dataframe(schema_df, use_container_width=True, hide_index=True)
+    st.dataframe(schema_df, width="stretch", hide_index=True)
