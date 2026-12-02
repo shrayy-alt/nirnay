@@ -1,0 +1,18 @@
+# Environment variables and API keys
+.env
+.streamlit/secrets.toml
+
+# Local SQLite databases
+*.db
+*.sqlite3
+
+# Python cache and virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db

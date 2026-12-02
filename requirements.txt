@@ -1,0 +1,11 @@
+# Installed & active in Milestone 1
+streamlit>=1.67.0
+pandas>=3.1.2
+requests>=2.34.2
+
+# Planned for upcoming milestones (install when we reach each stage):
+# pymupdf          # Milestone 2: PDF text extraction
+# anthropic        # Milestone 3: Claude API evidence extraction
+# python-dotenv    # Milestone 3: Load .env API keys locally
+# plotly           # Milestone 7 & 8: Interactive graphs and reliability charts
+# networkx         # Milestone 7: Evidence relationship graph
