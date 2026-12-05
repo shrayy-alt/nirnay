@@ -14,6 +14,19 @@ NAV_SECTIONS: tuple[str, ...] = (
     "Outcome Feedback",
 )
 
+# Ordered 9-stage auditing pipeline shown in workflow progress indicators.
+PIPELINE_STEPS: tuple[str, ...] = (
+    "Document Upload",
+    "Text Extraction",
+    "AI Evidence Extraction",
+    "Evidence Validation",
+    "Conflict & Missing Info",
+    "Rule-Based Decision",
+    "Confidence & Uncertainty",
+    "Audit Trail",
+    "Outcome Feedback",
+)
+
 # Canonical fields audited for each fictional Community Workshop Permit case.
 PERMIT_SCHEMA_FIELDS: tuple[dict[str, str | bool], ...] = (
     {
@@ -116,3 +129,30 @@ def schema_as_records() -> list[dict[str, str]]:
         }
         for item in PERMIT_SCHEMA_FIELDS
     ]
+
+
+def get_step_position(page_key: str) -> tuple[int, int]:
+    """Return (1-based step index, total steps) for a navigation page key."""
+    total = len(NAV_SECTIONS)
+    if page_key in NAV_SECTIONS:
+        return (NAV_SECTIONS.index(page_key) + 1, total)
+    return (1, total)
+
+
+def format_nav_label(page_key: str) -> str:
+    """Format a navigation key with its 1-based step prefix for sidebar display."""
+    step_num, _ = get_step_position(page_key)
+    return f"{step_num}. {page_key}"
+
+
+def completed_pipeline_steps(case_summary: CaseSummary) -> int:
+    """Compute how many of the 9 auditing pipeline steps are complete for a case."""
+    if case_summary.decision_status != "Pending":
+        steps = 8
+    elif case_summary.evidence_count > 0:
+        steps = 5
+    elif case_summary.documents_count > 0:
+        steps = 2
+    else:
+        steps = 0
+    return max(0, min(steps, len(PIPELINE_STEPS)))

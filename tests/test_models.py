@@ -4,6 +4,10 @@ from src.models import (
     CaseSummary,
     NAV_SECTIONS,
     PERMIT_SCHEMA_FIELDS,
+    PIPELINE_STEPS,
+    completed_pipeline_steps,
+    format_nav_label,
+    get_step_position,
     init_case_summary,
     schema_as_records,
 )
@@ -62,6 +66,35 @@ class TestModels(unittest.TestCase):
         gitignore_text = Path(".gitignore").read_text(encoding="utf-8")
         for pattern in [".env", "*.db", "__pycache__/", ".venv/"]:
             self.assertIn(pattern, gitignore_text)
+
+    def test_pipeline_steps_contains_nine_ordered_stages(self) -> None:
+        self.assertEqual(len(PIPELINE_STEPS), 9)
+        self.assertEqual(PIPELINE_STEPS[0], "Document Upload")
+        self.assertEqual(PIPELINE_STEPS[-1], "Outcome Feedback")
+
+    def test_get_step_position_returns_one_based_index_and_fallback(self) -> None:
+        self.assertEqual(get_step_position("Home Dashboard"), (1, 8))
+        self.assertEqual(get_step_position("Document Upload"), (2, 8))
+        self.assertEqual(get_step_position("Outcome Feedback"), (8, 8))
+        self.assertEqual(get_step_position("Unknown Page"), (1, 8))
+
+    def test_format_nav_label_prefixes_step_number(self) -> None:
+        self.assertEqual(format_nav_label("Home Dashboard"), "1. Home Dashboard")
+        self.assertEqual(format_nav_label("Outcome Feedback"), "8. Outcome Feedback")
+        self.assertEqual(format_nav_label("Unknown Page"), "1. Unknown Page")
+
+    def test_completed_pipeline_steps_bounds_across_case_states(self) -> None:
+        empty = init_case_summary()
+        self.assertEqual(completed_pipeline_steps(empty), 0)
+
+        with_docs = CaseSummary("C1", "Community Workshop Permit", 2, 0, 0, "Pending", None)
+        self.assertEqual(completed_pipeline_steps(with_docs), 2)
+
+        with_evidence = CaseSummary("C1", "Community Workshop Permit", 2, 5, 1, "Pending", None)
+        self.assertEqual(completed_pipeline_steps(with_evidence), 5)
+
+        decided = CaseSummary("C1", "Community Workshop Permit", 2, 5, 0, "APPROVE", 90)
+        self.assertEqual(completed_pipeline_steps(decided), 8)
 
 
 if __name__ == "__main__":
