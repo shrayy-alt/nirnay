@@ -3,15 +3,18 @@ from unittest.mock import patch
 from src.models import (
     AnalysisResult,
     Conflict,
+    DecisionResult,
     EvidenceItem,
     ExtractedDocument,
     NAV_SECTIONS,
     PageText,
+    RuleCheck,
     init_case_summary,
 )
 from views import VIEW_REGISTRY, render_page
 from views.common import navigate_to
 from views.conflicts import apply_analysis_result
+from views.decision import apply_decision_result
 from views.evidence import apply_extracted_evidence
 from views.upload import apply_loaded_documents
 
@@ -48,7 +51,6 @@ class TestViewsRegistry(unittest.TestCase):
     def test_stage_views_use_friendly_coming_next_copy(self) -> None:
         summary = init_case_summary()
         stage_modules = (
-            "decision",
             "graph",
             "history",
             "feedback",
@@ -57,7 +59,6 @@ class TestViewsRegistry(unittest.TestCase):
             with patch(f"views.{mod_name}.render_planned_stage") as mock_stage:
                 VIEW_REGISTRY[
                     {
-                        "decision": "Decision Report",
                         "graph": "Evidence Relationship Graph",
                         "history": "Audit History",
                         "feedback": "Outcome Feedback",
@@ -99,6 +100,24 @@ class TestViewsRegistry(unittest.TestCase):
         self.assertEqual(summary.decision_status, "Pending")
         self.assertIsNone(summary.reliability_pct)
 
+    def test_apply_decision_result_updates_case_summary_and_session(self) -> None:
+        summary = init_case_summary()
+        decision = DecisionResult(
+            outcome="APPROVE",
+            explanation="Passed all rules.",
+            rule_checks=[RuleCheck("RULE-1", "Required Fields", True, "OK")],
+            reliability_pct=96,
+            reliability_label="Heuristic indicator",
+            uncertainty_notes=[],
+            supporting_evidence_ids=["EV-1"],
+        )
+        fake_state: dict[str, object] = {}
+        with patch("views.decision.st.session_state", fake_state):
+            apply_decision_result(decision, summary)
+        self.assertEqual(fake_state["decision_result"], decision)
+        self.assertEqual(summary.decision_status, "APPROVE")
+        self.assertEqual(summary.reliability_pct, 96)
+
     def test_apply_analysis_result_counts_only_unresolved_conflicts(self) -> None:
         summary = init_case_summary()
         summary.decision_status = "APPROVE"
@@ -114,6 +133,24 @@ class TestViewsRegistry(unittest.TestCase):
         self.assertEqual(summary.conflicts_count, 1)
         self.assertEqual(summary.decision_status, "Pending")
         self.assertIsNone(summary.reliability_pct)
+
+    def test_apply_decision_result_updates_case_summary_and_session(self) -> None:
+        summary = init_case_summary()
+        decision = DecisionResult(
+            outcome="APPROVE",
+            explanation="Passed all rules.",
+            rule_checks=[RuleCheck("RULE-1", "Required Fields", True, "OK")],
+            reliability_pct=96,
+            reliability_label="Heuristic indicator",
+            uncertainty_notes=[],
+            supporting_evidence_ids=["EV-1"],
+        )
+        fake_state: dict[str, object] = {}
+        with patch("views.decision.st.session_state", fake_state):
+            apply_decision_result(decision, summary)
+        self.assertEqual(fake_state["decision_result"], decision)
+        self.assertEqual(summary.decision_status, "APPROVE")
+        self.assertEqual(summary.reliability_pct, 96)
 
     def test_apply_extracted_evidence_updates_state_and_resets_downstream(self) -> None:
         summary = init_case_summary()
@@ -141,6 +178,24 @@ class TestViewsRegistry(unittest.TestCase):
         self.assertEqual(summary.decision_status, "Pending")
         self.assertIsNone(summary.reliability_pct)
 
+    def test_apply_decision_result_updates_case_summary_and_session(self) -> None:
+        summary = init_case_summary()
+        decision = DecisionResult(
+            outcome="APPROVE",
+            explanation="Passed all rules.",
+            rule_checks=[RuleCheck("RULE-1", "Required Fields", True, "OK")],
+            reliability_pct=96,
+            reliability_label="Heuristic indicator",
+            uncertainty_notes=[],
+            supporting_evidence_ids=["EV-1"],
+        )
+        fake_state: dict[str, object] = {}
+        with patch("views.decision.st.session_state", fake_state):
+            apply_decision_result(decision, summary)
+        self.assertEqual(fake_state["decision_result"], decision)
+        self.assertEqual(summary.decision_status, "APPROVE")
+        self.assertEqual(summary.reliability_pct, 96)
+
     def test_apply_analysis_result_counts_only_unresolved_conflicts(self) -> None:
         summary = init_case_summary()
         summary.decision_status = "APPROVE"
@@ -156,6 +211,24 @@ class TestViewsRegistry(unittest.TestCase):
         self.assertEqual(summary.conflicts_count, 1)
         self.assertEqual(summary.decision_status, "Pending")
         self.assertIsNone(summary.reliability_pct)
+
+    def test_apply_decision_result_updates_case_summary_and_session(self) -> None:
+        summary = init_case_summary()
+        decision = DecisionResult(
+            outcome="APPROVE",
+            explanation="Passed all rules.",
+            rule_checks=[RuleCheck("RULE-1", "Required Fields", True, "OK")],
+            reliability_pct=96,
+            reliability_label="Heuristic indicator",
+            uncertainty_notes=[],
+            supporting_evidence_ids=["EV-1"],
+        )
+        fake_state: dict[str, object] = {}
+        with patch("views.decision.st.session_state", fake_state):
+            apply_decision_result(decision, summary)
+        self.assertEqual(fake_state["decision_result"], decision)
+        self.assertEqual(summary.decision_status, "APPROVE")
+        self.assertEqual(summary.reliability_pct, 96)
 
     def test_unknown_page_key_unmocked_renders_home_dashboard_fallback(self) -> None:
         import logging

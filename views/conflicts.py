@@ -24,6 +24,7 @@ SCHEMA_DESCRIPTIONS: dict[str, str] = {
 def apply_analysis_result(result: AnalysisResult, case_summary: CaseSummary) -> None:
     """Store analysis results and sync unresolved conflict count to CaseSummary."""
     st.session_state["analysis_result"] = result
+    st.session_state["decision_result"] = None
     case_summary.conflicts_count = sum(1 for c in result.conflicts if not c.resolved)
     case_summary.decision_status = "Pending"
     case_summary.reliability_pct = None

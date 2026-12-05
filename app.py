@@ -76,6 +76,8 @@ def init_session_state() -> CaseSummary:
         st.session_state["extraction_mode"] = ""
     if "analysis_result" not in st.session_state:
         st.session_state["analysis_result"] = None
+    if "decision_result" not in st.session_state:
+        st.session_state["decision_result"] = None
     return st.session_state["case_summary"]
 
 

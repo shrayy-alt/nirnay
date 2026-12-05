@@ -110,6 +110,26 @@ class TestNirnayApp(unittest.TestCase):
         self.assertEqual(at.session_state["case_summary"].conflicts_count, 0)
         self.assertTrue(at.session_state["analysis_result"].conflicts[0].resolved)
 
+    def test_decision_report_approves_clean_permit_end_to_end(self) -> None:
+        at = AppTest.from_file(APP_PATH, default_timeout=10).run()
+        self.assertIn("decision_result", at.session_state)
+        self.assertIsNone(at.session_state["decision_result"])
+
+        at.sidebar.radio[0].set_value("Document Upload").run()
+        at.selectbox[0].set_value("clean_permit").run()
+        next(b for b in at.button if b.label == "Load Sample Case").click().run()
+
+        at.sidebar.radio[0].set_value("Evidence Analysis").run()
+        next(b for b in at.button if b.label == "Extract Evidence").click().run()
+
+        at.sidebar.radio[0].set_value("Conflict Detection").run()
+        at.sidebar.radio[0].set_value("Decision Report").run()
+
+        self.assertFalse(at.exception, f"Unexpected exception: {at.exception}")
+        self.assertEqual(at.session_state["case_summary"].decision_status, "APPROVE")
+        self.assertGreaterEqual(at.session_state["case_summary"].reliability_pct, 80)
+        self.assertIsNotNone(at.session_state["decision_result"])
+
     def test_guided_buttons_advance_and_return_between_steps(self) -> None:
         at = AppTest.from_file(APP_PATH, default_timeout=10).run()
         start_btn = next(b for b in at.button if b.label == "Start Audit →")

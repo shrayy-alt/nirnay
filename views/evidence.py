@@ -22,6 +22,7 @@ def apply_extracted_evidence(
     st.session_state["evidence_items"] = items
     st.session_state["extraction_mode"] = mode
     st.session_state["analysis_result"] = None
+    st.session_state["decision_result"] = None
     case_summary.evidence_count = len(items)
     case_summary.conflicts_count = 0
     case_summary.decision_status = "Pending"
