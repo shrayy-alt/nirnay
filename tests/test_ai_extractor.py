@@ -77,6 +77,14 @@ class TestAIExtractor(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_claude_response("not valid json", doc)
 
+    def test_parse_claude_response_handles_null_page_number(self) -> None:
+        doc = ExtractedDocument("DOC-1", "a.txt", "txt", [PageText(1, "Applicant Name: Ali")], 19)
+        raw = '[{"field": "applicant_name", "value": "Ali", "extracted_statement": "Applicant Name: Ali", "page_number": null}]'
+        items = parse_claude_response(raw, doc)
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0].page_number, 1)
+        self.assertEqual(items[0].source_reference, "a.txt — Page 1")
+
     def test_extract_evidence_uses_injected_claude_client(self) -> None:
         doc = ExtractedDocument("DOC-1", "custom.txt", "txt", [PageText(1, "Applicant Name: Ali")], 19)
         fake_client = _FakeClaudeClient(

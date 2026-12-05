@@ -170,7 +170,8 @@ def parse_claude_response(
         if field not in FIELD_TYPES or entry.get("value") is None:
             continue
 
-        page_num = max(1, int(entry.get("page_number", 1)))
+        raw_page = entry.get("page_number")
+        page_num = max(1, int(raw_page if raw_page is not None else 1))
         statement = str(entry.get("extracted_statement", "")).strip()
         value = _normalize_value(field, entry["value"])
         items.append(
