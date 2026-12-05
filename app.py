@@ -78,6 +78,8 @@ def init_session_state() -> CaseSummary:
         st.session_state["analysis_result"] = None
     if "decision_result" not in st.session_state:
         st.session_state["decision_result"] = None
+    if "last_audit_id" not in st.session_state:
+        st.session_state["last_audit_id"] = None
     return st.session_state["case_summary"]
 
 

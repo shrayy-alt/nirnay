@@ -67,7 +67,6 @@ class TestViewsRegistry(unittest.TestCase):
         summary = init_case_summary()
         stage_modules = (
             "graph",
-            "history",
             "feedback",
         )
         for mod_name in stage_modules:
@@ -75,7 +74,6 @@ class TestViewsRegistry(unittest.TestCase):
                 VIEW_REGISTRY[
                     {
                         "graph": "Evidence Relationship Graph",
-                        "history": "Audit History",
                         "feedback": "Outcome Feedback",
                     }[mod_name]
                 ](summary)

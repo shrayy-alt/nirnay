@@ -1,5 +1,7 @@
 from pathlib import Path
+import tempfile
 import unittest
+from unittest.mock import patch
 from streamlit.testing.v1 import AppTest
 from src.models import NAV_SECTIONS
 
@@ -129,6 +131,38 @@ class TestNirnayApp(unittest.TestCase):
         self.assertEqual(at.session_state["case_summary"].decision_status, "APPROVE")
         self.assertGreaterEqual(at.session_state["case_summary"].reliability_pct, 80)
         self.assertIsNotNone(at.session_state["decision_result"])
+
+    def test_audit_snapshot_save_and_history_inspection_end_to_end(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            temp_db = Path(tmpdir) / "app_test_audit.db"
+            with patch("views.decision.DEFAULT_DB_PATH", temp_db), patch(
+                "views.history.DEFAULT_DB_PATH", temp_db
+            ):
+                at = AppTest.from_file(APP_PATH, default_timeout=10).run()
+                self.assertIn("last_audit_id", at.session_state)
+
+                at.sidebar.radio[0].set_value("Document Upload").run()
+                at.selectbox[0].set_value("clean_permit").run()
+                next(b for b in at.button if b.label == "Load Sample Case").click().run()
+
+                at.sidebar.radio[0].set_value("Evidence Analysis").run()
+                next(b for b in at.button if b.label == "Extract Evidence").click().run()
+
+                at.sidebar.radio[0].set_value("Conflict Detection").run()
+                at.sidebar.radio[0].set_value("Decision Report").run()
+                next(b for b in at.button if b.label == "Save Audit Snapshot").click().run()
+
+                saved_id = at.session_state["last_audit_id"]
+                self.assertIsNotNone(saved_id)
+                self.assertTrue(str(saved_id).startswith("AUD-"))
+
+                at.sidebar.radio[0].set_value("Audit History").run()
+                self.assertFalse(at.exception, f"Unexpected exception: {at.exception}")
+                self.assertTrue(
+                    any(str(saved_id) in el.value for el in at.markdown)
+                    or any(str(saved_id) in el.value for el in at.caption)
+                    or len(at.selectbox) > 0
+                )
 
     def test_guided_buttons_advance_and_return_between_steps(self) -> None:
         at = AppTest.from_file(APP_PATH, default_timeout=10).run()

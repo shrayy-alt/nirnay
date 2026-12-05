@@ -3,6 +3,8 @@
 import pandas as pd
 import streamlit as st
 
+from src.audit import build_audit_record
+from src.database import DEFAULT_DB_PATH, save_audit_record
 from src.decision_engine import evaluate_permit_decision
 from src.models import (
     AnalysisResult,
@@ -21,6 +23,7 @@ def apply_decision_result(
 ) -> None:
     """Store decision output and update active CaseSummary status and reliability."""
     st.session_state["decision_result"] = decision
+    st.session_state["last_audit_id"] = None
     case_summary.decision_status = decision.outcome
     case_summary.reliability_pct = decision.reliability_pct
 
@@ -60,6 +63,24 @@ def render(case_summary: CaseSummary) -> None:
         st.warning(f"**Decision: {decision.outcome}** — {decision.explanation}")
     else:
         st.error(f"**Decision: {decision.outcome}** — {decision.explanation}")
+
+    if st.button("Save Audit Snapshot", type="primary"):
+        try:
+            record = build_audit_record(
+                case_summary=case_summary,
+                documents=documents,
+                evidence_items=evidence_items,
+                analysis=analysis,
+                decision=decision,
+            )
+            saved_id = save_audit_record(record, db_path=DEFAULT_DB_PATH)
+            st.session_state["last_audit_id"] = saved_id
+        except ValueError as exc:
+            st.error(str(exc))
+
+    last_audit_id = st.session_state.get("last_audit_id")
+    if last_audit_id:
+        st.info(f"Saved immutable audit snapshot: `{last_audit_id}` (viewable in Audit History).")
 
     st.subheader("Evidence Reliability & Uncertainty")
     rel_col, info_col = st.columns([1, 2])
