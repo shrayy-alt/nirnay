@@ -1,8 +1,17 @@
 import unittest
 from unittest.mock import patch
-from src.models import EvidenceItem, ExtractedDocument, NAV_SECTIONS, PageText, init_case_summary
+from src.models import (
+    AnalysisResult,
+    Conflict,
+    EvidenceItem,
+    ExtractedDocument,
+    NAV_SECTIONS,
+    PageText,
+    init_case_summary,
+)
 from views import VIEW_REGISTRY, render_page
 from views.common import navigate_to
+from views.conflicts import apply_analysis_result
 from views.evidence import apply_extracted_evidence
 from views.upload import apply_loaded_documents
 
@@ -39,7 +48,6 @@ class TestViewsRegistry(unittest.TestCase):
     def test_stage_views_use_friendly_coming_next_copy(self) -> None:
         summary = init_case_summary()
         stage_modules = (
-            "conflicts",
             "decision",
             "graph",
             "history",
@@ -49,7 +57,6 @@ class TestViewsRegistry(unittest.TestCase):
             with patch(f"views.{mod_name}.render_planned_stage") as mock_stage:
                 VIEW_REGISTRY[
                     {
-                        "conflicts": "Conflict Detection",
                         "decision": "Decision Report",
                         "graph": "Evidence Relationship Graph",
                         "history": "Audit History",
@@ -92,6 +99,22 @@ class TestViewsRegistry(unittest.TestCase):
         self.assertEqual(summary.decision_status, "Pending")
         self.assertIsNone(summary.reliability_pct)
 
+    def test_apply_analysis_result_counts_only_unresolved_conflicts(self) -> None:
+        summary = init_case_summary()
+        summary.decision_status = "APPROVE"
+        item1 = EvidenceItem("EV-1", "a.txt", 1, "Date: 2026-05-10", "event_date", "2026-05-10", "a.txt — Page 1")
+        item2 = EvidenceItem("EV-2", "b.txt", 1, "Date: 2026-05-12", "event_date", "2026-05-12", "b.txt — Page 1")
+        c_unresolved = Conflict("CONF-1", "event_date", [item1, item2], resolved=False)
+        c_resolved = Conflict("CONF-2", "venue_name", [item1, item2], resolved=True, chosen_evidence_id="EV-1", resolution_note="ok")
+        result = AnalysisResult(conflicts=[c_unresolved, c_resolved], missing_fields=[], effective_values={})
+        fake_state: dict[str, object] = {}
+        with patch("views.conflicts.st.session_state", fake_state):
+            apply_analysis_result(result, summary)
+        self.assertEqual(fake_state["analysis_result"], result)
+        self.assertEqual(summary.conflicts_count, 1)
+        self.assertEqual(summary.decision_status, "Pending")
+        self.assertIsNone(summary.reliability_pct)
+
     def test_apply_extracted_evidence_updates_state_and_resets_downstream(self) -> None:
         summary = init_case_summary()
         summary.conflicts_count = 1
@@ -115,6 +138,22 @@ class TestViewsRegistry(unittest.TestCase):
         self.assertEqual(fake_state["extraction_mode"], "sample_fallback")
         self.assertEqual(summary.evidence_count, 1)
         self.assertEqual(summary.conflicts_count, 0)
+        self.assertEqual(summary.decision_status, "Pending")
+        self.assertIsNone(summary.reliability_pct)
+
+    def test_apply_analysis_result_counts_only_unresolved_conflicts(self) -> None:
+        summary = init_case_summary()
+        summary.decision_status = "APPROVE"
+        item1 = EvidenceItem("EV-1", "a.txt", 1, "Date: 2026-05-10", "event_date", "2026-05-10", "a.txt — Page 1")
+        item2 = EvidenceItem("EV-2", "b.txt", 1, "Date: 2026-05-12", "event_date", "2026-05-12", "b.txt — Page 1")
+        c_unresolved = Conflict("CONF-1", "event_date", [item1, item2], resolved=False)
+        c_resolved = Conflict("CONF-2", "venue_name", [item1, item2], resolved=True, chosen_evidence_id="EV-1", resolution_note="ok")
+        result = AnalysisResult(conflicts=[c_unresolved, c_resolved], missing_fields=[], effective_values={})
+        fake_state: dict[str, object] = {}
+        with patch("views.conflicts.st.session_state", fake_state):
+            apply_analysis_result(result, summary)
+        self.assertEqual(fake_state["analysis_result"], result)
+        self.assertEqual(summary.conflicts_count, 1)
         self.assertEqual(summary.decision_status, "Pending")
         self.assertIsNone(summary.reliability_pct)
 

@@ -86,6 +86,30 @@ class TestNirnayApp(unittest.TestCase):
             len(at.session_state["evidence_items"]),
         )
 
+    def test_conflict_detection_detects_and_resolves_conflict_end_to_end(self) -> None:
+        at = AppTest.from_file(APP_PATH, default_timeout=10).run()
+        self.assertIn("analysis_result", at.session_state)
+        self.assertIsNone(at.session_state["analysis_result"])
+
+        at.sidebar.radio[0].set_value("Document Upload").run()
+        at.selectbox[0].set_value("conflict_permit").run()
+        next(b for b in at.button if b.label == "Load Sample Case").click().run()
+
+        at.sidebar.radio[0].set_value("Evidence Analysis").run()
+        next(b for b in at.button if b.label == "Extract Evidence").click().run()
+
+        at.sidebar.radio[0].set_value("Conflict Detection").run()
+        self.assertFalse(at.exception, f"Unexpected exception: {at.exception}")
+        self.assertEqual(at.session_state["case_summary"].conflicts_count, 1)
+        self.assertIsNotNone(at.session_state["analysis_result"])
+
+        at.text_input[0].set_value("Venue confirmation letter is authoritative.").run()
+        next(b for b in at.button if b.label == "Resolve Conflict").click().run()
+
+        self.assertFalse(at.exception, f"Unexpected exception on resolve: {at.exception}")
+        self.assertEqual(at.session_state["case_summary"].conflicts_count, 0)
+        self.assertTrue(at.session_state["analysis_result"].conflicts[0].resolved)
+
     def test_guided_buttons_advance_and_return_between_steps(self) -> None:
         at = AppTest.from_file(APP_PATH, default_timeout=10).run()
         start_btn = next(b for b in at.button if b.label == "Start Audit →")

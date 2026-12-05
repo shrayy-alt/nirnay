@@ -21,6 +21,7 @@ def apply_extracted_evidence(
     """Store extracted evidence items and reset downstream conflict/decision state."""
     st.session_state["evidence_items"] = items
     st.session_state["extraction_mode"] = mode
+    st.session_state["analysis_result"] = None
     case_summary.evidence_count = len(items)
     case_summary.conflicts_count = 0
     case_summary.decision_status = "Pending"

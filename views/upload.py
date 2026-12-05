@@ -15,6 +15,7 @@ def apply_loaded_documents(
     st.session_state["documents"] = docs
     st.session_state["evidence_items"] = []
     st.session_state["extraction_mode"] = ""
+    st.session_state["analysis_result"] = None
     case_summary.documents_count = len(docs)
     case_summary.evidence_count = 0
     case_summary.conflicts_count = 0
