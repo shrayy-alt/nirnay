@@ -52,6 +52,22 @@ class TestNirnayApp(unittest.TestCase):
         self.assertFalse(prev_last.disabled)
         self.assertTrue(next_last.disabled)
 
+    def test_document_upload_loads_sample_case_and_updates_summary(self) -> None:
+        at = AppTest.from_file(APP_PATH, default_timeout=10).run()
+        self.assertIn("documents", at.session_state)
+        self.assertEqual(at.session_state["documents"], [])
+
+        at.sidebar.radio[0].set_value("Document Upload").run()
+        load_btn = next(b for b in at.button if b.label == "Load Sample Case")
+        load_btn.click().run()
+
+        self.assertFalse(at.exception, f"Unexpected exception: {at.exception}")
+        self.assertGreater(len(at.session_state["documents"]), 0)
+        self.assertEqual(
+            at.session_state["case_summary"].documents_count,
+            len(at.session_state["documents"]),
+        )
+
     def test_guided_buttons_advance_and_return_between_steps(self) -> None:
         at = AppTest.from_file(APP_PATH, default_timeout=10).run()
         start_btn = next(b for b in at.button if b.label == "Start Audit →")

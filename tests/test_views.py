@@ -1,8 +1,9 @@
 import unittest
 from unittest.mock import patch
-from src.models import NAV_SECTIONS, init_case_summary
+from src.models import ExtractedDocument, NAV_SECTIONS, PageText, init_case_summary
 from views import VIEW_REGISTRY, render_page
 from views.common import navigate_to
+from views.upload import apply_loaded_documents
 
 
 class TestViewsRegistry(unittest.TestCase):
@@ -37,7 +38,6 @@ class TestViewsRegistry(unittest.TestCase):
     def test_stage_views_use_friendly_coming_next_copy(self) -> None:
         summary = init_case_summary()
         stage_modules = (
-            "upload",
             "evidence",
             "conflicts",
             "decision",
@@ -49,7 +49,6 @@ class TestViewsRegistry(unittest.TestCase):
             with patch(f"views.{mod_name}.render_planned_stage") as mock_stage:
                 VIEW_REGISTRY[
                     {
-                        "upload": "Document Upload",
                         "evidence": "Evidence Analysis",
                         "conflicts": "Conflict Detection",
                         "decision": "Decision Report",
@@ -63,6 +62,31 @@ class TestViewsRegistry(unittest.TestCase):
             self.assertIn("Coming Next", milestone_label)
             self.assertNotIn("Milestone", milestone_label)
             self.assertNotIn("Stage ", milestone_label)
+
+    def test_apply_loaded_documents_updates_count_and_resets_stale_state(self) -> None:
+        summary = init_case_summary()
+        summary.evidence_count = 4
+        summary.conflicts_count = 2
+        summary.decision_status = "APPROVE"
+        summary.reliability_pct = 90
+        docs = [
+            ExtractedDocument(
+                doc_id="DOC-1",
+                filename="app.txt",
+                file_type="txt",
+                pages=[PageText(1, "hello")],
+                total_chars=5,
+            )
+        ]
+        fake_state: dict[str, object] = {}
+        with patch("views.upload.st.session_state", fake_state):
+            apply_loaded_documents(docs, summary)
+        self.assertEqual(fake_state["documents"], docs)
+        self.assertEqual(summary.documents_count, 1)
+        self.assertEqual(summary.evidence_count, 0)
+        self.assertEqual(summary.conflicts_count, 0)
+        self.assertEqual(summary.decision_status, "Pending")
+        self.assertIsNone(summary.reliability_pct)
 
     def test_unknown_page_key_unmocked_renders_home_dashboard_fallback(self) -> None:
         import logging
