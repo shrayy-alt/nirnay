@@ -125,6 +125,27 @@ class EvidenceItem:
 
 
 @dataclass
+class Conflict:
+    """Cross-document contradiction for a single permit field, with optional resolution."""
+
+    conflict_id: str
+    field: str
+    items: list[EvidenceItem]
+    resolved: bool = False
+    chosen_evidence_id: str | None = None
+    resolution_note: str = ""
+
+
+@dataclass
+class AnalysisResult:
+    """Combined conflict detection, missing-field, and effective-value output."""
+
+    conflicts: list[Conflict]
+    missing_fields: list[str]
+    effective_values: dict[str, str | int | bool]
+
+
+@dataclass
 class CaseSummary:
     """Lightweight summary of the active permit audit case stored in session state."""
 

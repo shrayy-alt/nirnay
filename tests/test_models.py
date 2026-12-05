@@ -1,7 +1,9 @@
 import unittest
 from pathlib import Path
 from src.models import (
+    AnalysisResult,
     CaseSummary,
+    Conflict,
     EvidenceItem,
     ExtractedDocument,
     NAV_SECTIONS,
@@ -140,6 +142,21 @@ class TestModels(unittest.TestCase):
         self.assertEqual(rows[0]["Field"], "expected_attendees")
         self.assertEqual(rows[0]["Value"], "35")
         self.assertEqual(rows[0]["Source Reference"], "application_form.txt — Page 1")
+
+    def test_conflict_and_analysis_result_defaults(self) -> None:
+        item1 = EvidenceItem("EV-1", "a.txt", 1, "Date: 2026-05-10", "event_date", "2026-05-10", "a.txt — Page 1")
+        item2 = EvidenceItem("EV-2", "b.txt", 1, "Date: 2026-05-12", "event_date", "2026-05-12", "b.txt — Page 1")
+        conflict = Conflict(conflict_id="CONF-1", field="event_date", items=[item1, item2])
+        self.assertFalse(conflict.resolved)
+        self.assertIsNone(conflict.chosen_evidence_id)
+        self.assertEqual(conflict.resolution_note, "")
+        analysis = AnalysisResult(
+            conflicts=[conflict],
+            missing_fields=["venue_capacity"],
+            effective_values={"applicant_name": "Rohan"},
+        )
+        self.assertEqual(len(analysis.conflicts), 1)
+        self.assertEqual(analysis.missing_fields, ["venue_capacity"])
 
 
 if __name__ == "__main__":
