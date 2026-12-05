@@ -164,6 +164,16 @@ class TestNirnayApp(unittest.TestCase):
                     or len(at.selectbox) > 0
                 )
 
+    def test_audit_history_empty_db_renders_friendly_message(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            temp_db = Path(tmpdir) / "empty_audit.db"
+            with patch("views.history.DEFAULT_DB_PATH", temp_db):
+                at = AppTest.from_file(APP_PATH, default_timeout=10).run()
+                at.sidebar.radio[0].set_value("Audit History").run()
+                self.assertFalse(at.exception, f"Unexpected exception: {at.exception}")
+                infos = [el.value for el in at.info]
+                self.assertTrue(any("No audit snapshots saved yet" in msg for msg in infos))
+
     def test_guided_buttons_advance_and_return_between_steps(self) -> None:
         at = AppTest.from_file(APP_PATH, default_timeout=10).run()
         start_btn = next(b for b in at.button if b.label == "Start Audit →")
