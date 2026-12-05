@@ -3,10 +3,15 @@ import tempfile
 import unittest
 
 from src.database import (
+    FAILURE_STAGES,
+    VALID_OUTCOMES,
+    compute_feedback_stats,
     get_audit_record,
     init_db,
     list_audit_records,
+    list_feedback,
     save_audit_record,
+    save_feedback,
 )
 
 
@@ -48,6 +53,42 @@ class TestDatabase(unittest.TestCase):
             save_audit_record(rec, db_path)
             with self.assertRaises(ValueError):
                 save_audit_record(rec, db_path)
+
+    def test_outcome_feedback_validation_and_reliability_stats(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            db_path = Path(tmpdir) / "test_feedback.db"
+            init_db(db_path)
+
+            empty_stats = compute_feedback_stats(db_path)
+            self.assertEqual(empty_stats["total"], 0)
+            self.assertIsNone(empty_stats["accuracy_pct"])
+
+            save_audit_record(_sample_record("AUD-1"), db_path)
+            save_audit_record(_sample_record("AUD-2"), db_path)
+
+            with self.assertRaises(ValueError):
+                save_feedback("AUD-MISSING", "APPROVE", "None (Matched)", "", db_path)
+            with self.assertRaises(ValueError):
+                save_feedback("AUD-1", "UNKNOWN", "None (Matched)", "", db_path)
+            with self.assertRaises(ValueError):
+                save_feedback("AUD-1", "NEEDS REVIEW", "None (Matched)", "", db_path)
+
+            fb1 = save_feedback("AUD-1", "APPROVE", "None (Matched)", "Correctly approved", db_path)
+            fb2 = save_feedback("AUD-2", "NEEDS REVIEW", "Rule Gap", "Capacity missed", db_path)
+            self.assertTrue(fb1.startswith("FB-"))
+            self.assertTrue(fb2.startswith("FB-"))
+
+            rows = list_feedback(db_path)
+            self.assertEqual(len(rows), 2)
+
+            stats = compute_feedback_stats(db_path)
+            self.assertEqual(stats["total"], 2)
+            self.assertEqual(stats["matched"], 1)
+            self.assertEqual(stats["mismatched"], 1)
+            self.assertEqual(stats["accuracy_pct"], 50.0)
+            self.assertEqual(stats["failure_counts"]["Rule Gap"], 1)
+            self.assertIn("APPROVE", VALID_OUTCOMES)
+            self.assertIn("Rule Gap", FAILURE_STAGES)
 
 
 if __name__ == "__main__":
