@@ -8,7 +8,7 @@ def render(case_summary: CaseSummary) -> None:
     """Render the Outcome Feedback screen."""
     render_planned_stage(
         title="Outcome Feedback",
-        milestone_label="Coming Next — Stage 7: Post-Decision Learning",
+        milestone_label="Coming Next — Post-Decision Learning",
         summary="Record verified post-decision outcomes and track decision reliability over time.",
         planned_items=[
             "Compare Nirnay's predicted decision against the verified actual outcome.",

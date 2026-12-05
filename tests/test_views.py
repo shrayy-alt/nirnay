@@ -62,6 +62,22 @@ class TestViewsRegistry(unittest.TestCase):
             milestone_label = mock_stage.call_args.kwargs.get("milestone_label", "")
             self.assertIn("Coming Next", milestone_label)
             self.assertNotIn("Milestone", milestone_label)
+            self.assertNotIn("Stage ", milestone_label)
+
+    def test_unknown_page_key_unmocked_renders_home_dashboard_fallback(self) -> None:
+        import logging
+
+        summary = init_case_summary()
+        st_logger = logging.getLogger("streamlit.runtime.scriptrunner_utils.script_run_context")
+        prev_level = st_logger.level
+        st_logger.setLevel(logging.ERROR)
+        try:
+            with patch("views.st.warning") as mock_warn:
+                rendered_key = render_page("Nonexistent Page", summary)
+        finally:
+            st_logger.setLevel(prev_level)
+        self.assertEqual(rendered_key, "Home Dashboard")
+        mock_warn.assert_called_once()
 
 
 if __name__ == "__main__":

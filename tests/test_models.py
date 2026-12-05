@@ -96,6 +96,15 @@ class TestModels(unittest.TestCase):
         decided = CaseSummary("C1", "Community Workshop Permit", 2, 5, 0, "APPROVE", 90)
         self.assertEqual(completed_pipeline_steps(decided), 8)
 
+        negative_docs = CaseSummary("C1", "Community Workshop Permit", -1, 0, 0, "Pending", None)
+        self.assertEqual(completed_pipeline_steps(negative_docs), 0)
+
+        in_progress = CaseSummary("C1", "Community Workshop Permit", 0, 0, 0, "In Progress", None)
+        self.assertEqual(completed_pipeline_steps(in_progress), 0)
+
+        blank_status = CaseSummary("C1", "Community Workshop Permit", 0, 0, 0, "", None)
+        self.assertEqual(completed_pipeline_steps(blank_status), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

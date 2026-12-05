@@ -145,9 +145,14 @@ def format_nav_label(page_key: str) -> str:
     return f"{step_num}. {page_key}"
 
 
+DECIDED_STATUSES: frozenset[str] = frozenset(
+    {"APPROVE", "NEEDS REVIEW", "INSUFFICIENT EVIDENCE"}
+)
+
+
 def completed_pipeline_steps(case_summary: CaseSummary) -> int:
     """Compute how many of the 9 auditing pipeline steps are complete for a case."""
-    if case_summary.decision_status != "Pending":
+    if case_summary.decision_status in DECIDED_STATUSES:
         steps = 8
     elif case_summary.evidence_count > 0:
         steps = 5

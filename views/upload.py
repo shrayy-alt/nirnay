@@ -8,7 +8,7 @@ def render(case_summary: CaseSummary) -> None:
     """Render the Document Upload screen."""
     render_planned_stage(
         title="Document Upload",
-        milestone_label="Coming Next — Stage 1: Document Intake",
+        milestone_label="Coming Next — Document Intake",
         summary="Upload Community Workshop Permit PDF/TXT files or load bundled sample cases.",
         planned_items=[
             "Extract text page-by-page with PyMuPDF and UTF-8 text readers.",

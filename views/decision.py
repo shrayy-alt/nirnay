@@ -8,7 +8,7 @@ def render(case_summary: CaseSummary) -> None:
     """Render the Rule-Based Decision Report screen."""
     render_planned_stage(
         title="Decision Report",
-        milestone_label="Coming Next — Stage 4: Transparent Rule Evaluation",
+        milestone_label="Coming Next — Transparent Rule Evaluation",
         summary="Evaluate transparent Python permit rules to produce APPROVE, NEEDS REVIEW, or INSUFFICIENT EVIDENCE.",
         planned_items=[
             "Display the step-by-step rule trace and supporting evidence behind the decision.",

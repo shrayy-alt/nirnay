@@ -20,7 +20,7 @@ class TestNirnayApp(unittest.TestCase):
 
     def test_switching_all_eight_navigation_pages_renders_cleanly(self) -> None:
         at = AppTest.from_file(APP_PATH, default_timeout=10).run()
-        for section in NAV_SECTIONS:
+        for idx, section in enumerate(NAV_SECTIONS, start=1):
             at.sidebar.radio[0].set_value(section).run()
             self.assertFalse(
                 at.exception,
@@ -33,6 +33,24 @@ class TestNirnayApp(unittest.TestCase):
                     any(section in el.value for el in at.header),
                     f"Expected header for {section}",
                 )
+            progress_texts = [el.proto.text for el in at.get("progress")]
+            self.assertTrue(
+                any(f"Step {idx} of 8" in txt for txt in progress_texts),
+                f"Expected 'Step {idx} of 8' in progress text for {section}, got {progress_texts}",
+            )
+
+    def test_boundary_navigation_buttons_are_disabled_at_first_and_last_steps(self) -> None:
+        at = AppTest.from_file(APP_PATH, default_timeout=10).run()
+        prev_home = next(b for b in at.button if b.label == "← Previous Step")
+        next_home = next(b for b in at.button if b.label == "Next Step →")
+        self.assertTrue(prev_home.disabled)
+        self.assertFalse(next_home.disabled)
+
+        at.sidebar.radio[0].set_value(NAV_SECTIONS[-1]).run()
+        prev_last = next(b for b in at.button if b.label == "← Previous Step")
+        next_last = next(b for b in at.button if b.label == "Next Step →")
+        self.assertFalse(prev_last.disabled)
+        self.assertTrue(next_last.disabled)
 
     def test_guided_buttons_advance_and_return_between_steps(self) -> None:
         at = AppTest.from_file(APP_PATH, default_timeout=10).run()
