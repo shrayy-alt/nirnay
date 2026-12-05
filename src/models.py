@@ -146,6 +146,29 @@ class AnalysisResult:
 
 
 @dataclass
+class RuleCheck:
+    """Single deterministic rule evaluation result for auditability."""
+
+    rule_id: str
+    rule_name: str
+    passed: bool
+    detail: str
+
+
+@dataclass
+class DecisionResult:
+    """Transparent permit decision with rule trace and heuristic reliability."""
+
+    outcome: str
+    explanation: str
+    rule_checks: list[RuleCheck]
+    reliability_pct: int
+    reliability_label: str
+    uncertainty_notes: list[str]
+    supporting_evidence_ids: list[str]
+
+
+@dataclass
 class CaseSummary:
     """Lightweight summary of the active permit audit case stored in session state."""
 

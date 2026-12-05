@@ -4,12 +4,14 @@ from src.models import (
     AnalysisResult,
     CaseSummary,
     Conflict,
+    DecisionResult,
     EvidenceItem,
     ExtractedDocument,
     NAV_SECTIONS,
     PERMIT_SCHEMA_FIELDS,
     PIPELINE_STEPS,
     PageText,
+    RuleCheck,
     completed_pipeline_steps,
     evidence_as_records,
     format_nav_label,
@@ -157,6 +159,21 @@ class TestModels(unittest.TestCase):
         )
         self.assertEqual(len(analysis.conflicts), 1)
         self.assertEqual(analysis.missing_fields, ["venue_capacity"])
+
+    def test_rule_check_and_decision_result_store_trace(self) -> None:
+        check = RuleCheck("RULE-1", "Required Fields", True, "All fields present")
+        decision = DecisionResult(
+            outcome="APPROVE",
+            explanation="All permit checks passed.",
+            rule_checks=[check],
+            reliability_pct=95,
+            reliability_label="Heuristic indicator",
+            uncertainty_notes=[],
+            supporting_evidence_ids=["EV-1"],
+        )
+        self.assertEqual(decision.outcome, "APPROVE")
+        self.assertEqual(decision.rule_checks[0].rule_id, "RULE-1")
+        self.assertEqual(decision.reliability_pct, 95)
 
 
 if __name__ == "__main__":
