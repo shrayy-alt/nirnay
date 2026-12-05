@@ -5,10 +5,10 @@ from views.common import render_planned_stage
 
 
 def render(case_summary: CaseSummary) -> None:
-    """Render the Outcome Feedback screen (scheduled for Milestone 8)."""
+    """Render the Outcome Feedback screen."""
     render_planned_stage(
         title="Outcome Feedback",
-        milestone_label="Planned for Milestone 8",
+        milestone_label="Coming Next — Stage 7: Post-Decision Learning",
         summary="Record verified post-decision outcomes and track decision reliability over time.",
         planned_items=[
             "Compare Nirnay's predicted decision against the verified actual outcome.",

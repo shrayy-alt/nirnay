@@ -5,10 +5,10 @@ from views.common import render_planned_stage
 
 
 def render(case_summary: CaseSummary) -> None:
-    """Render the Audit History screen (scheduled for Milestone 6)."""
+    """Render the Audit History screen."""
     render_planned_stage(
         title="Audit History",
-        milestone_label="Planned for Milestone 6",
+        milestone_label="Coming Next — Stage 5: Immutable Audit Trail",
         summary="Browse immutable SQLite audit snapshots and export complete JSON audit records.",
         planned_items=[
             "Inspect evidence considered, source provenance, conflicts, human resolutions, rules applied, and timestamps.",
