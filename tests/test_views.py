@@ -65,18 +65,10 @@ class TestViewsRegistry(unittest.TestCase):
 
     def test_stage_views_use_friendly_coming_next_copy(self) -> None:
         summary = init_case_summary()
-        stage_modules = (
-            "graph",
-            "feedback",
-        )
+        stage_modules = ("feedback",)
         for mod_name in stage_modules:
             with patch(f"views.{mod_name}.render_planned_stage") as mock_stage:
-                VIEW_REGISTRY[
-                    {
-                        "graph": "Evidence Relationship Graph",
-                        "feedback": "Outcome Feedback",
-                    }[mod_name]
-                ](summary)
+                VIEW_REGISTRY[{"feedback": "Outcome Feedback"}[mod_name]](summary)
             mock_stage.assert_called_once()
             milestone_label = mock_stage.call_args.kwargs.get("milestone_label", "")
             self.assertIn("Coming Next", milestone_label)

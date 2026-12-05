@@ -174,6 +174,22 @@ class TestNirnayApp(unittest.TestCase):
                 infos = [el.value for el in at.info]
                 self.assertTrue(any("No audit snapshots saved yet" in msg for msg in infos))
 
+    def test_evidence_relationship_graph_renders_for_conflict_permit(self) -> None:
+        at = AppTest.from_file(APP_PATH, default_timeout=10).run()
+        at.sidebar.radio[0].set_value("Document Upload").run()
+        at.selectbox[0].set_value("conflict_permit").run()
+        next(b for b in at.button if b.label == "Load Sample Case").click().run()
+
+        at.sidebar.radio[0].set_value("Evidence Analysis").run()
+        next(b for b in at.button if b.label == "Extract Evidence").click().run()
+
+        at.sidebar.radio[0].set_value("Conflict Detection").run()
+        at.sidebar.radio[0].set_value("Decision Report").run()
+        at.sidebar.radio[0].set_value("Evidence Relationship Graph").run()
+
+        self.assertFalse(at.exception, f"Unexpected exception: {at.exception}")
+        self.assertGreater(len(at.get("plotly_chart")), 0)
+
     def test_guided_buttons_advance_and_return_between_steps(self) -> None:
         at = AppTest.from_file(APP_PATH, default_timeout=10).run()
         start_btn = next(b for b in at.button if b.label == "Start Audit →")
