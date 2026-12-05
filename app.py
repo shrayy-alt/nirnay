@@ -65,11 +65,15 @@ def inject_neutral_styles() -> None:
 
 
 def init_session_state() -> CaseSummary:
-    """Initialize active case summary and documents in Streamlit session state."""
+    """Initialize active case summary, documents, and evidence in session state."""
     if "case_summary" not in st.session_state:
         st.session_state["case_summary"] = init_case_summary()
     if "documents" not in st.session_state:
         st.session_state["documents"] = []
+    if "evidence_items" not in st.session_state:
+        st.session_state["evidence_items"] = []
+    if "extraction_mode" not in st.session_state:
+        st.session_state["extraction_mode"] = ""
     return st.session_state["case_summary"]
 
 

@@ -68,6 +68,24 @@ class TestNirnayApp(unittest.TestCase):
             len(at.session_state["documents"]),
         )
 
+    def test_evidence_analysis_extracts_sample_case_evidence(self) -> None:
+        at = AppTest.from_file(APP_PATH, default_timeout=10).run()
+        self.assertIn("evidence_items", at.session_state)
+        self.assertEqual(at.session_state["evidence_items"], [])
+
+        at.sidebar.radio[0].set_value("Document Upload").run()
+        next(b for b in at.button if b.label == "Load Sample Case").click().run()
+
+        at.sidebar.radio[0].set_value("Evidence Analysis").run()
+        next(b for b in at.button if b.label == "Extract Evidence").click().run()
+
+        self.assertFalse(at.exception, f"Unexpected exception: {at.exception}")
+        self.assertGreater(len(at.session_state["evidence_items"]), 0)
+        self.assertEqual(
+            at.session_state["case_summary"].evidence_count,
+            len(at.session_state["evidence_items"]),
+        )
+
     def test_guided_buttons_advance_and_return_between_steps(self) -> None:
         at = AppTest.from_file(APP_PATH, default_timeout=10).run()
         start_btn = next(b for b in at.button if b.label == "Start Audit →")

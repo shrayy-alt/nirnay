@@ -13,6 +13,8 @@ def apply_loaded_documents(
 ) -> None:
     """Store extracted documents and reset downstream audit counts for the new case."""
     st.session_state["documents"] = docs
+    st.session_state["evidence_items"] = []
+    st.session_state["extraction_mode"] = ""
     case_summary.documents_count = len(docs)
     case_summary.evidence_count = 0
     case_summary.conflicts_count = 0

@@ -1,8 +1,9 @@
 import unittest
 from unittest.mock import patch
-from src.models import ExtractedDocument, NAV_SECTIONS, PageText, init_case_summary
+from src.models import EvidenceItem, ExtractedDocument, NAV_SECTIONS, PageText, init_case_summary
 from views import VIEW_REGISTRY, render_page
 from views.common import navigate_to
+from views.evidence import apply_extracted_evidence
 from views.upload import apply_loaded_documents
 
 
@@ -38,7 +39,6 @@ class TestViewsRegistry(unittest.TestCase):
     def test_stage_views_use_friendly_coming_next_copy(self) -> None:
         summary = init_case_summary()
         stage_modules = (
-            "evidence",
             "conflicts",
             "decision",
             "graph",
@@ -49,7 +49,6 @@ class TestViewsRegistry(unittest.TestCase):
             with patch(f"views.{mod_name}.render_planned_stage") as mock_stage:
                 VIEW_REGISTRY[
                     {
-                        "evidence": "Evidence Analysis",
                         "conflicts": "Conflict Detection",
                         "decision": "Decision Report",
                         "graph": "Evidence Relationship Graph",
@@ -78,12 +77,43 @@ class TestViewsRegistry(unittest.TestCase):
                 total_chars=5,
             )
         ]
-        fake_state: dict[str, object] = {}
+        fake_state: dict[str, object] = {
+            "evidence_items": ["stale"],
+            "extraction_mode": "claude",
+        }
         with patch("views.upload.st.session_state", fake_state):
             apply_loaded_documents(docs, summary)
         self.assertEqual(fake_state["documents"], docs)
+        self.assertEqual(fake_state["evidence_items"], [])
+        self.assertEqual(fake_state["extraction_mode"], "")
         self.assertEqual(summary.documents_count, 1)
         self.assertEqual(summary.evidence_count, 0)
+        self.assertEqual(summary.conflicts_count, 0)
+        self.assertEqual(summary.decision_status, "Pending")
+        self.assertIsNone(summary.reliability_pct)
+
+    def test_apply_extracted_evidence_updates_state_and_resets_downstream(self) -> None:
+        summary = init_case_summary()
+        summary.conflicts_count = 1
+        summary.decision_status = "NEEDS REVIEW"
+        summary.reliability_pct = 70
+        items = [
+            EvidenceItem(
+                evidence_id="EV-1",
+                source_document="application_form.txt",
+                page_number=1,
+                extracted_statement="Expected Attendees: 35",
+                field="expected_attendees",
+                value=35,
+                source_reference="application_form.txt — Page 1",
+            )
+        ]
+        fake_state: dict[str, object] = {}
+        with patch("views.evidence.st.session_state", fake_state):
+            apply_extracted_evidence(items, "sample_fallback", summary)
+        self.assertEqual(fake_state["evidence_items"], items)
+        self.assertEqual(fake_state["extraction_mode"], "sample_fallback")
+        self.assertEqual(summary.evidence_count, 1)
         self.assertEqual(summary.conflicts_count, 0)
         self.assertEqual(summary.decision_status, "Pending")
         self.assertIsNone(summary.reliability_pct)
