@@ -112,6 +112,19 @@ class ExtractedDocument:
 
 
 @dataclass
+class EvidenceItem:
+    """Structured fact extracted from a document with exact source provenance."""
+
+    evidence_id: str
+    source_document: str
+    page_number: int
+    extracted_statement: str
+    field: str
+    value: str | int | bool
+    source_reference: str
+
+
+@dataclass
 class CaseSummary:
     """Lightweight summary of the active permit audit case stored in session state."""
 
@@ -147,6 +160,20 @@ def schema_as_records() -> list[dict[str, str]]:
             "Description": str(item["description"]),
         }
         for item in PERMIT_SCHEMA_FIELDS
+    ]
+
+
+def evidence_as_records(items: list[EvidenceItem]) -> list[dict[str, str]]:
+    """Format EvidenceItem objects as display-ready dictionary rows for tables."""
+    return [
+        {
+            "Evidence ID": item.evidence_id,
+            "Field": item.field,
+            "Value": str(item.value),
+            "Statement": item.extracted_statement,
+            "Source Reference": item.source_reference,
+        }
+        for item in items
     ]
 
 

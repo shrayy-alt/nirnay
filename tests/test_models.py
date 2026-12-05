@@ -2,12 +2,14 @@ import unittest
 from pathlib import Path
 from src.models import (
     CaseSummary,
+    EvidenceItem,
     ExtractedDocument,
     NAV_SECTIONS,
     PERMIT_SCHEMA_FIELDS,
     PIPELINE_STEPS,
     PageText,
     completed_pipeline_steps,
+    evidence_as_records,
     format_nav_label,
     get_step_position,
     init_case_summary,
@@ -121,6 +123,23 @@ class TestModels(unittest.TestCase):
         self.assertEqual(doc.file_type, "pdf")
         self.assertEqual(doc.pages[0].page_number, 1)
         self.assertEqual(doc.total_chars, 21)
+
+    def test_evidence_item_and_records_formatting(self) -> None:
+        item = EvidenceItem(
+            evidence_id="EV-1",
+            source_document="application_form.txt",
+            page_number=1,
+            extracted_statement="Expected Attendees: 35",
+            field="expected_attendees",
+            value=35,
+            source_reference="application_form.txt — Page 1",
+        )
+        rows = evidence_as_records([item])
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["Evidence ID"], "EV-1")
+        self.assertEqual(rows[0]["Field"], "expected_attendees")
+        self.assertEqual(rows[0]["Value"], "35")
+        self.assertEqual(rows[0]["Source Reference"], "application_form.txt — Page 1")
 
 
 if __name__ == "__main__":
