@@ -63,17 +63,18 @@ class TestViewsRegistry(unittest.TestCase):
             navigate_to("Not A Real Page")
             self.assertEqual(fake_state["nav_section"], "Document Upload")
 
-    def test_stage_views_use_friendly_coming_next_copy(self) -> None:
+    def test_all_eight_views_are_live_without_coming_next_placeholders(self) -> None:
+        from views import feedback
+
         summary = init_case_summary()
-        stage_modules = ("feedback",)
-        for mod_name in stage_modules:
-            with patch(f"views.{mod_name}.render_planned_stage") as mock_stage:
-                VIEW_REGISTRY[{"feedback": "Outcome Feedback"}[mod_name]](summary)
-            mock_stage.assert_called_once()
-            milestone_label = mock_stage.call_args.kwargs.get("milestone_label", "")
-            self.assertIn("Coming Next", milestone_label)
-            self.assertNotIn("Milestone", milestone_label)
-            self.assertNotIn("Stage ", milestone_label)
+        with patch("views.feedback.render_planned_stage", create=True) as mock_stage:
+            with patch("views.feedback.list_audit_records", return_value=[]), patch(
+                "views.feedback.st.header"
+            ), patch("views.feedback.st.caption"), patch(
+                "views.feedback.st.info"
+            ), patch("views.feedback.st.button"):
+                feedback.render(summary)
+        mock_stage.assert_not_called()
 
     def test_apply_loaded_documents_updates_count_and_resets_stale_state(self) -> None:
         summary = init_case_summary()

@@ -190,6 +190,38 @@ class TestNirnayApp(unittest.TestCase):
         self.assertFalse(at.exception, f"Unexpected exception: {at.exception}")
         self.assertGreater(len(at.get("plotly_chart")), 0)
 
+    def test_outcome_feedback_records_and_tracks_accuracy_end_to_end(self) -> None:
+        from src.database import compute_feedback_stats
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            temp_db = Path(tmpdir) / "feedback_test.db"
+            with patch("views.decision.DEFAULT_DB_PATH", temp_db), patch(
+                "views.feedback.DEFAULT_DB_PATH", temp_db
+            ):
+                at = AppTest.from_file(APP_PATH, default_timeout=10).run()
+                at.sidebar.radio[0].set_value("Document Upload").run()
+                at.selectbox[0].set_value("clean_permit").run()
+                next(b for b in at.button if b.label == "Load Sample Case").click().run()
+
+                at.sidebar.radio[0].set_value("Evidence Analysis").run()
+                next(b for b in at.button if b.label == "Extract Evidence").click().run()
+
+                at.sidebar.radio[0].set_value("Conflict Detection").run()
+                at.sidebar.radio[0].set_value("Decision Report").run()
+                next(b for b in at.button if b.label == "Save Audit Snapshot").click().run()
+
+                at.sidebar.radio[0].set_value("Outcome Feedback").run()
+                at.selectbox[1].set_value("NEEDS REVIEW").run()
+                at.selectbox[2].set_value("Rule Gap").run()
+                at.text_input[0].set_value("Actual venue inspection needed review.").run()
+                next(b for b in at.button if b.label == "Record Outcome Feedback").click().run()
+
+                self.assertFalse(at.exception, f"Unexpected exception: {at.exception}")
+                stats = compute_feedback_stats(temp_db)
+                self.assertEqual(stats["total"], 1)
+                self.assertEqual(stats["mismatched"], 1)
+                self.assertEqual(stats["failure_counts"]["Rule Gap"], 1)
+
     def test_guided_buttons_advance_and_return_between_steps(self) -> None:
         at = AppTest.from_file(APP_PATH, default_timeout=10).run()
         start_btn = next(b for b in at.button if b.label == "Start Audit →")
