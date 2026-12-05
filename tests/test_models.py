@@ -2,9 +2,11 @@ import unittest
 from pathlib import Path
 from src.models import (
     CaseSummary,
+    ExtractedDocument,
     NAV_SECTIONS,
     PERMIT_SCHEMA_FIELDS,
     PIPELINE_STEPS,
+    PageText,
     completed_pipeline_steps,
     format_nav_label,
     get_step_position,
@@ -104,6 +106,21 @@ class TestModels(unittest.TestCase):
 
         blank_status = CaseSummary("C1", "Community Workshop Permit", 0, 0, 0, "", None)
         self.assertEqual(completed_pipeline_steps(blank_status), 0)
+
+    def test_page_text_and_extracted_document_store_provenance(self) -> None:
+        page = PageText(page_number=1, text="Applicant: Priya Nair")
+        doc = ExtractedDocument(
+            doc_id="DOC-1",
+            filename="application.pdf",
+            file_type="pdf",
+            pages=[page],
+            total_chars=len(page.text),
+        )
+        self.assertEqual(doc.doc_id, "DOC-1")
+        self.assertEqual(doc.filename, "application.pdf")
+        self.assertEqual(doc.file_type, "pdf")
+        self.assertEqual(doc.pages[0].page_number, 1)
+        self.assertEqual(doc.total_chars, 21)
 
 
 if __name__ == "__main__":

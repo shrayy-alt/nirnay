@@ -93,6 +93,25 @@ PERMIT_SCHEMA_FIELDS: tuple[dict[str, str | bool], ...] = (
 
 
 @dataclass
+class PageText:
+    """Extracted text from a single document page with 1-based page provenance."""
+
+    page_number: int
+    text: str
+
+
+@dataclass
+class ExtractedDocument:
+    """Structured document representation preserving source filename and page texts."""
+
+    doc_id: str
+    filename: str
+    file_type: str
+    pages: list[PageText]
+    total_chars: int
+
+
+@dataclass
 class CaseSummary:
     """Lightweight summary of the active permit audit case stored in session state."""
 
