@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from typing import Any
 
 import anthropic
@@ -121,7 +122,14 @@ def _normalize_value(field: str, raw_val: Any) -> str | int | bool:
     """Normalize extracted JSON values to match the Community Workshop Permit schema."""
     expected_type = FIELD_TYPES[field]
     if expected_type == "int":
-        return int(str(raw_val).strip())
+        if isinstance(raw_val, bool):
+            raise ValueError(f"Invalid integer value '{raw_val}' for field '{field}'.")
+        if isinstance(raw_val, (int, float)):
+            return int(raw_val)
+        match = re.search(r"-?\d+", str(raw_val))
+        if not match:
+            raise ValueError(f"Invalid integer value '{raw_val}' for field '{field}'.")
+        return int(match.group(0))
     if expected_type == "bool":
         if isinstance(raw_val, bool):
             return raw_val
@@ -158,6 +166,11 @@ def parse_claude_response(
     except json.JSONDecodeError as exc:
         raise ValueError(f"Claude returned invalid JSON for '{doc.filename}': {exc}") from exc
 
+    if isinstance(parsed, dict):
+        list_values = [v for v in parsed.values() if isinstance(v, list)]
+        if len(list_values) == 1:
+            parsed = list_values[0]
+
     if not isinstance(parsed, list):
         raise ValueError(f"Expected a JSON list of evidence items for '{doc.filename}'.")
 
@@ -171,7 +184,13 @@ def parse_claude_response(
             continue
 
         raw_page = entry.get("page_number")
-        page_num = max(1, int(raw_page if raw_page is not None else 1))
+        if raw_page is None:
+            page_num = 1
+        elif isinstance(raw_page, (int, float)):
+            page_num = max(1, int(raw_page))
+        else:
+            page_match = re.search(r"\d+", str(raw_page))
+            page_num = max(1, int(page_match.group(0)) if page_match else 1)
         statement = str(entry.get("extracted_statement", "")).strip()
         value = _normalize_value(field, entry["value"])
         items.append(

@@ -59,9 +59,16 @@ def render(case_summary: CaseSummary) -> None:
             accept_multiple_files=True,
             key="permit_file_uploader",
         )
-        if uploaded_files and st.button(
-            "Extract Uploaded Documents", type="secondary", width="stretch"
-        ):
+        upload_sig = (
+            tuple((f.name, f.size) for f in uploaded_files) if uploaded_files else ()
+        )
+        should_extract = bool(uploaded_files) and (
+            upload_sig != st.session_state.get("_last_uploaded_sig")
+            or st.button(
+                "Re-extract Uploaded Documents", type="secondary", width="stretch"
+            )
+        )
+        if should_extract:
             extracted: list[ExtractedDocument] = []
             had_error = False
             for idx, uploaded in enumerate(uploaded_files, start=1):
@@ -78,8 +85,11 @@ def render(case_summary: CaseSummary) -> None:
                     had_error = True
             if extracted and not had_error:
                 st.session_state["selected_sample_key"] = None
+                st.session_state["_last_uploaded_sig"] = upload_sig
                 apply_loaded_documents(extracted, case_summary)
                 st.rerun()
+        elif not uploaded_files and st.session_state.get("_last_uploaded_sig"):
+            st.session_state["_last_uploaded_sig"] = ()
 
     st.subheader("Or try the sample case")
     selected_key = st.session_state.get("selected_sample_key")

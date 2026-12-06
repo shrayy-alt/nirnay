@@ -113,6 +113,17 @@ class TestAIExtractor(unittest.TestCase):
             with self.assertRaises(ValueError):
                 extract_evidence_from_documents(custom, api_key="")
 
+    def test_parse_claude_response_handles_wrapped_dict_and_text_numbers(self) -> None:
+        doc = ExtractedDocument("DOC-1", "custom.pdf", "pdf", [PageText(1, "Attendees: 35")], 13)
+        raw = (
+            '{"items": [{"field": "expected_attendees", "value": "35 attendees", '
+            '"extracted_statement": "Attendees: 35", "page_number": "Page 2"}]}'
+        )
+        items = parse_claude_response(raw, doc)
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0].value, 35)
+        self.assertEqual(items[0].page_number, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

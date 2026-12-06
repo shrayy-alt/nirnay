@@ -47,11 +47,24 @@ def render(case_summary: CaseSummary) -> None:
 
     evidence_items: list[EvidenceItem] = st.session_state.get("evidence_items", [])
     if not evidence_items:
+        blank_docs = [doc.filename for doc in documents if doc.total_chars == 0]
+        if blank_docs:
+            st.warning(
+                "No selectable text was found in: "
+                + ", ".join(f"`{name}`" for name in blank_docs)
+                + ". Scanned/image-only PDFs cannot be read without OCR."
+            )
         if st.button("Extract Evidence", type="primary", width="stretch"):
             try:
-                items, mode = extract_evidence_from_documents(documents)
+                with st.spinner("Extracting evidence from documents..."):
+                    items, mode = extract_evidence_from_documents(documents)
                 apply_extracted_evidence(items, mode, case_summary)
-                st.rerun()
+                if items:
+                    st.rerun()
+                st.warning(
+                    "No Community Workshop Permit evidence fields were found in the uploaded document(s). "
+                    "Make sure the file contains readable permit details (applicant, workshop title, date, venue, attendees, capacity, safety checklist, or waiver)."
+                )
             except ValueError as exc:
                 st.error(str(exc))
         mode_hint = (
@@ -67,10 +80,10 @@ def render(case_summary: CaseSummary) -> None:
     st.markdown(
         f"""
         <div class="nirnay-card">
-            <div style="font-size:1.5rem; font-weight:700; color:#0F172A;">
+            <div style="font-size:1.5rem; font-weight:700;">
                 {len(evidence_items)} facts extracted
             </div>
-            <div style="font-size:0.92rem; color:#475569; margin-top:0.25rem;">
+            <div class="nirnay-muted" style="font-size:0.92rem; margin-top:0.25rem;">
                 Extracted from {len(documents)} document(s) using {mode_label}.
             </div>
         </div>
