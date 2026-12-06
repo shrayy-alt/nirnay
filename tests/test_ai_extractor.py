@@ -27,7 +27,9 @@ class _FakeClaudeClient:
 
 class TestAIExtractor(unittest.TestCase):
     def test_has_configured_api_key_ignores_empty_and_placeholder(self) -> None:
-        with patch.dict(os.environ, {}, clear=True):
+        with patch("src.ai_extractor.load_dotenv"), patch.dict(
+            os.environ, {}, clear=True
+        ):
             self.assertFalse(has_configured_api_key(None))
             self.assertFalse(has_configured_api_key(""))
             self.assertFalse(has_configured_api_key("your-claude-api-key-here"))

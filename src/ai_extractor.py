@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 from src.extractor import SAMPLE_CASES, load_sample_case
 from src.models import EvidenceItem, ExtractedDocument, PERMIT_SCHEMA_FIELDS
 
-DEFAULT_CLAUDE_MODEL = "claude-sonnet-4-20250514"
+DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-5"
 PLACEHOLDER_KEYS = {"", "your-claude-api-key-here"}
 
 FIELD_TYPES: dict[str, str] = {

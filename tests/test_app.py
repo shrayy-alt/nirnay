@@ -14,6 +14,12 @@ def _go(at: AppTest, section: str) -> None:
 
 
 class TestNirnayApp(unittest.TestCase):
+    def setUp(self) -> None:
+        """Keep AppTest runs deterministic and offline even when .env has a live API key."""
+        self._key_patcher = patch("src.ai_extractor.has_configured_api_key", return_value=False)
+        self._key_patcher.start()
+        self.addCleanup(self._key_patcher.stop)
+
     def test_app_boots_with_title_and_default_session_state(self) -> None:
         at = AppTest.from_file(APP_PATH, default_timeout=10).run()
         self.assertFalse(at.exception, f"Unexpected exception: {at.exception}")
