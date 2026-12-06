@@ -83,7 +83,7 @@ class TestNirnayApp(unittest.TestCase):
         self.assertEqual(at.session_state["documents"], [])
 
         _go(at, "Document Upload")
-        at.button(key="sample_btn_clean_permit").click().run()
+        at.button(key="sample_btn_conflict_permit").click().run()
 
         self.assertFalse(at.exception, f"Unexpected exception: {at.exception}")
         self.assertGreater(len(at.session_state["documents"]), 0)
@@ -97,7 +97,7 @@ class TestNirnayApp(unittest.TestCase):
         self.assertIn("evidence_items", at.session_state)
 
         _go(at, "Document Upload")
-        at.button(key="sample_btn_clean_permit").click().run()
+        at.button(key="sample_btn_conflict_permit").click().run()
 
         _go(at, "Evidence Analysis")
         next(b for b in at.button if b.label == "Extract Evidence").click().run()
@@ -131,9 +131,12 @@ class TestNirnayApp(unittest.TestCase):
         self.assertTrue(at.session_state["analysis_result"].conflicts[0].resolved)
 
     def test_decision_report_approves_clean_permit_end_to_end(self) -> None:
+        from src.extractor import load_sample_case
+
         at = AppTest.from_file(APP_PATH, default_timeout=10).run()
-        _go(at, "Document Upload")
-        at.button(key="sample_btn_clean_permit").click().run()
+        clean_docs = load_sample_case("clean_permit")
+        at.session_state["documents"] = clean_docs
+        at.session_state["case_summary"].documents_count = len(clean_docs)
 
         _go(at, "Evidence Analysis")
         next(b for b in at.button if b.label == "Extract Evidence").click().run()
@@ -156,7 +159,7 @@ class TestNirnayApp(unittest.TestCase):
             ):
                 at = AppTest.from_file(APP_PATH, default_timeout=10).run()
                 _go(at, "Document Upload")
-                at.button(key="sample_btn_clean_permit").click().run()
+                at.button(key="sample_btn_conflict_permit").click().run()
 
                 _go(at, "Evidence Analysis")
                 next(b for b in at.button if b.label == "Extract Evidence").click().run()
@@ -208,7 +211,7 @@ class TestNirnayApp(unittest.TestCase):
             ):
                 at = AppTest.from_file(APP_PATH, default_timeout=10).run()
                 _go(at, "Document Upload")
-                at.button(key="sample_btn_clean_permit").click().run()
+                at.button(key="sample_btn_conflict_permit").click().run()
 
                 _go(at, "Evidence Analysis")
                 next(b for b in at.button if b.label == "Extract Evidence").click().run()
@@ -218,7 +221,7 @@ class TestNirnayApp(unittest.TestCase):
                 next(b for b in at.button if b.label == "Save Audit Snapshot").click().run()
 
                 _go(at, "Outcome Feedback")
-                at.selectbox[1].set_value("NEEDS REVIEW").run()
+                at.selectbox[1].set_value("APPROVE").run()
                 at.selectbox[2].set_value("Rule Gap").run()
                 at.text_input[0].set_value("Actual venue inspection needed review.").run()
                 next(b for b in at.button if b.label == "Record Outcome Feedback").click().run()

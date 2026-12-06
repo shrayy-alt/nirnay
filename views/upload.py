@@ -9,6 +9,8 @@ from src.extractor import SAMPLE_CASES, extract_document, load_sample_case
 from src.models import CaseSummary, ExtractedDocument
 from views.common import navigate_to
 
+VISIBLE_SAMPLE_CASES: tuple[str, ...] = ("conflict_permit",)
+
 SAMPLE_CARD_META: dict[str, tuple[str, str, str]] = {
     "clean_permit": (
         "✅",
@@ -79,9 +81,9 @@ def render(case_summary: CaseSummary) -> None:
                 apply_loaded_documents(extracted, case_summary)
                 st.rerun()
 
-    st.subheader("Or choose a sample case")
+    st.subheader("Or try the sample case")
     selected_key = st.session_state.get("selected_sample_key")
-    for case_key in SAMPLE_CASES:
+    for case_key in VISIBLE_SAMPLE_CASES:
         icon, title, subtitle = SAMPLE_CARD_META[case_key]
         is_selected = selected_key == case_key
         card_class = (
