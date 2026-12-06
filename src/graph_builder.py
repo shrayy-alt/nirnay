@@ -172,19 +172,31 @@ def build_plotly_graph_figure(graph: nx.DiGraph) -> go.Figure:
                 name=legend_name,
                 text=[data.get("label", nid) for nid, data in matching],
                 textposition="top center",
+                textfont={"size": 11, "color": "#0F172A"},
                 hovertext=[data.get("hover", nid) for nid, data in matching],
                 hoverinfo="text",
-                marker={"size": 18, "color": color, "line": {"width": 1.5, "color": "#FFFFFF"}},
+                marker={"size": 16, "color": color, "line": {"width": 1.5, "color": "#FFFFFF"}},
             )
         )
 
+    all_y = [coords[1] for coords in pos.values()]
+    min_y = min(all_y) if all_y else -1.0
+    max_y = max(all_y) if all_y else 1.0
+
     fig.update_layout(
-        title="Evidence Relationship Graph (Documents → Evidence → Fields → Conflicts → Decision)",
-        height=520,
-        margin={"l": 20, "r": 20, "t": 50, "b": 20},
-        xaxis={"visible": False},
-        yaxis={"visible": False},
-        legend={"orientation": "h", "yanchor": "bottom", "y": -0.08, "x": 0.0},
+        title={
+            "text": "Evidence Relationship Graph",
+            "y": 0.96,
+            "x": 0.02,
+            "xanchor": "left",
+        },
+        height=540,
+        width=620,
+        autosize=False,
+        margin={"l": 20, "r": 20, "t": 75, "b": 70},
+        xaxis={"visible": False, "range": [-1.1, 5.1]},
+        yaxis={"visible": False, "range": [min_y - 1.25, max_y + 1.0]},
+        legend={"orientation": "h", "yanchor": "top", "y": -0.05, "x": 0.0},
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
     )

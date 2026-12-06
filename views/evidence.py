@@ -30,57 +30,82 @@ def apply_extracted_evidence(
 
 
 def render(case_summary: CaseSummary) -> None:
-    """Render AI evidence extraction controls and the structured evidence table."""
+    """Render simplified evidence extraction summary card and Continue CTA."""
     st.header("Evidence Analysis")
-    st.caption(
-        f"Active Case: {case_summary.case_id} | Scenario: {case_summary.scenario_name}"
-    )
+    st.caption("Structure key facts and exact page references from your documents.")
 
     documents: list[ExtractedDocument] = st.session_state.get("documents", [])
     if not documents:
-        st.info("No documents loaded yet. Upload files or load a sample case first.")
+        st.info("No documents loaded yet. Upload files or choose a sample case first.")
         st.button(
-            "Go to Document Upload",
+            "← Back to Document Upload",
             on_click=navigate_to,
             args=("Document Upload",),
+            width="stretch",
         )
         return
-
-    if has_configured_api_key():
-        st.caption("Extractor Status: **Claude API configured**")
-    else:
-        st.caption(
-            "Extractor Status: **Offline Sample Mode** "
-            "(bundled sample cases work without an API key; custom uploads require `ANTHROPIC_API_KEY`)"
-        )
-
-    if st.button("Extract Evidence", type="primary"):
-        try:
-            items, mode = extract_evidence_from_documents(documents)
-            apply_extracted_evidence(items, mode, case_summary)
-            st.rerun()
-        except ValueError as exc:
-            st.error(str(exc))
 
     evidence_items: list[EvidenceItem] = st.session_state.get("evidence_items", [])
     if not evidence_items:
-        st.info("Click **Extract Evidence** above to structure facts from your loaded documents.")
+        if st.button("Extract Evidence", type="primary", width="stretch"):
+            try:
+                items, mode = extract_evidence_from_documents(documents)
+                apply_extracted_evidence(items, mode, case_summary)
+                st.rerun()
+            except ValueError as exc:
+                st.error(str(exc))
+        mode_hint = (
+            "Claude API configured"
+            if has_configured_api_key()
+            else "Offline Sample Mode active for bundled cases"
+        )
+        st.caption(mode_hint)
         return
 
     mode = st.session_state.get("extraction_mode", "")
-    mode_label = "Claude API" if mode == "claude" else "Sample Mode (Offline Fixtures)"
-    st.caption(f"Extraction Source: **{mode_label}** | Facts Extracted: **{len(evidence_items)}**")
+    mode_label = "Claude API" if mode == "claude" else "Offline Sample Mode"
+    st.markdown(
+        f"""
+        <div class="nirnay-card">
+            <div style="font-size:1.5rem; font-weight:700; color:#0F172A;">
+                {len(evidence_items)} facts extracted
+            </div>
+            <div style="font-size:0.92rem; color:#475569; margin-top:0.25rem;">
+                Extracted from {len(documents)} document(s) using {mode_label}.
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
-    doc_options = ["All"] + sorted({item.source_document for item in evidence_items})
-    field_options = ["All"] + sorted({item.field for item in evidence_items})
-    f1, f2 = st.columns(2)
-    selected_doc = f1.selectbox("Filter by Source Document", doc_options, key="ev_doc_filter")
-    selected_field = f2.selectbox("Filter by Schema Field", field_options, key="ev_field_filter")
+    st.button(
+        "Continue →",
+        key="evidence_continue_btn",
+        type="primary",
+        on_click=navigate_to,
+        args=("Conflict Detection",),
+        width="stretch",
+    )
 
-    filtered = [
-        item
-        for item in evidence_items
-        if (selected_doc == "All" or item.source_document == selected_doc)
-        and (selected_field == "All" or item.field == selected_field)
-    ]
-    st.dataframe(pd.DataFrame(evidence_as_records(filtered)), width="stretch", hide_index=True)
+    with st.expander("Inspect individual extracted evidence items"):
+        doc_options = ["All"] + sorted({item.source_document for item in evidence_items})
+        field_options = ["All"] + sorted({item.field for item in evidence_items})
+        f1, f2 = st.columns(2)
+        selected_doc = f1.selectbox("Source Document", doc_options, key="ev_doc_filter")
+        selected_field = f2.selectbox("Schema Field", field_options, key="ev_field_filter")
+
+        filtered = [
+            item
+            for item in evidence_items
+            if (selected_doc == "All" or item.source_document == selected_doc)
+            and (selected_field == "All" or item.field == selected_field)
+        ]
+        st.dataframe(pd.DataFrame(evidence_as_records(filtered)), width="stretch", hide_index=True)
+
+        if st.button("Re-extract Evidence", width="stretch"):
+            try:
+                items, new_mode = extract_evidence_from_documents(documents)
+                apply_extracted_evidence(items, new_mode, case_summary)
+                st.rerun()
+            except ValueError as exc:
+                st.error(str(exc))

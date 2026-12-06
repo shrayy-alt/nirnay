@@ -1,10 +1,31 @@
 """Document Upload & Text Extraction view for Nirnay."""
 
+import html
+
 import pandas as pd
 import streamlit as st
 
 from src.extractor import SAMPLE_CASES, extract_document, load_sample_case
 from src.models import CaseSummary, ExtractedDocument
+from views.common import navigate_to
+
+SAMPLE_CARD_META: dict[str, tuple[str, str, str]] = {
+    "clean_permit": (
+        "✅",
+        "Clean Approval — Solar Lantern Workshop",
+        "2 matching documents, all safety and capacity checks pass.",
+    ),
+    "conflict_permit": (
+        "⚠️",
+        "Conflicting Info — Weekend Pottery Studio",
+        "Date mismatch across documents plus attendees exceeding room capacity.",
+    ),
+    "incomplete_permit": (
+        "📄",
+        "Missing Info — Community Bike Repair Clinic",
+        "Missing headcount, capacity, safety checklist, and waiver.",
+    ),
+}
 
 
 def apply_loaded_documents(
@@ -25,83 +46,92 @@ def apply_loaded_documents(
 
 
 def render(case_summary: CaseSummary) -> None:
-    """Render PDF/TXT uploaders, sample-case loader, and page-level text previews."""
+    """Render centered PDF/TXT dropzone, sample case option cards, and Continue CTA."""
     st.header("Document Upload")
-    st.caption(
-        f"Active Case: {case_summary.case_id} | Scenario: {case_summary.scenario_name}"
-    )
+    st.caption("Upload permit PDF/TXT files or pick a sample Community Workshop Permit case.")
 
-    upload_col, sample_col = st.columns(2)
-
-    with upload_col:
-        st.subheader("Upload Permit Documents")
+    with st.container(border=True):
         uploaded_files = st.file_uploader(
-            "Choose PDF or TXT files",
+            "Drop PDF or TXT permit documents here",
             type=["pdf", "txt"],
             accept_multiple_files=True,
             key="permit_file_uploader",
         )
-        if st.button("Extract Uploaded Documents", type="primary", width="stretch"):
-            if not uploaded_files:
-                st.warning("Please select at least one .pdf or .txt file first.")
-            else:
-                extracted: list[ExtractedDocument] = []
-                had_error = False
-                for idx, uploaded in enumerate(uploaded_files, start=1):
-                    try:
-                        doc = extract_document(
+        if uploaded_files and st.button(
+            "Extract Uploaded Documents", type="secondary", width="stretch"
+        ):
+            extracted: list[ExtractedDocument] = []
+            had_error = False
+            for idx, uploaded in enumerate(uploaded_files, start=1):
+                try:
+                    extracted.append(
+                        extract_document(
                             uploaded.getvalue(),
                             uploaded.name,
                             doc_id=f"DOC-{idx}",
                         )
-                        extracted.append(doc)
-                    except ValueError as exc:
-                        st.error(str(exc))
-                        had_error = True
-                if extracted and not had_error:
-                    apply_loaded_documents(extracted, case_summary)
-                    st.success(f"Extracted {len(extracted)} document(s).")
-                    st.rerun()
+                    )
+                except ValueError as exc:
+                    st.error(str(exc))
+                    had_error = True
+            if extracted and not had_error:
+                st.session_state["selected_sample_key"] = None
+                apply_loaded_documents(extracted, case_summary)
+                st.rerun()
 
-    with sample_col:
-        st.subheader("Or Load a Sample Case")
-        selected_sample = st.selectbox(
-            "Fictional Community Workshop Permit cases",
-            options=list(SAMPLE_CASES.keys()),
-            format_func=lambda key: SAMPLE_CASES[key],
-            key="sample_case_selector",
+    st.subheader("Or choose a sample case")
+    selected_key = st.session_state.get("selected_sample_key")
+    for case_key in SAMPLE_CASES:
+        icon, title, subtitle = SAMPLE_CARD_META[case_key]
+        is_selected = selected_key == case_key
+        card_class = (
+            "nirnay-option-card nirnay-option-selected"
+            if is_selected
+            else "nirnay-option-card"
         )
-        if st.button("Load Sample Case", width="stretch"):
+        st.markdown(
+            f'<div class="{card_class}">'
+            f"<strong>{icon} {html.escape(title)}</strong><br>"
+            f'<span style="font-size:0.9rem; color:#475569;">{html.escape(subtitle)}</span>'
+            f"</div>",
+            unsafe_allow_html=True,
+        )
+        btn_label = "Selected ✓" if is_selected else "Use this sample"
+        if st.button(btn_label, key=f"sample_btn_{case_key}", width="stretch"):
             try:
-                sample_docs = load_sample_case(selected_sample)
+                sample_docs = load_sample_case(case_key)
+                st.session_state["selected_sample_key"] = case_key
                 apply_loaded_documents(sample_docs, case_summary)
-                st.success(f"Loaded sample case: {SAMPLE_CASES[selected_sample]}")
                 st.rerun()
             except (ValueError, FileNotFoundError) as exc:
                 st.error(str(exc))
 
     documents: list[ExtractedDocument] = st.session_state.get("documents", [])
-    st.subheader("Loaded Documents & Page Provenance")
-    if not documents:
-        st.info("No documents loaded yet. Upload PDF/TXT files or load a sample case above.")
-        return
+    if documents:
+        with st.expander(f"Preview extracted documents ({len(documents)} loaded)"):
+            summary_rows = [
+                {
+                    "Doc ID": doc.doc_id,
+                    "Filename": doc.filename,
+                    "Type": doc.file_type.upper(),
+                    "Pages": len(doc.pages),
+                    "Characters": doc.total_chars,
+                }
+                for doc in documents
+            ]
+            st.dataframe(pd.DataFrame(summary_rows), width="stretch", hide_index=True)
+            for doc in documents:
+                st.markdown(f"**{doc.doc_id}: `{doc.filename}`**")
+                for page in doc.pages:
+                    st.caption(f"Source: {doc.filename} — Page {page.page_number}")
+                    st.text(page.text or "(blank page)")
 
-    summary_rows = [
-        {
-            "Doc ID": doc.doc_id,
-            "Filename": doc.filename,
-            "Type": doc.file_type.upper(),
-            "Pages": len(doc.pages),
-            "Characters": doc.total_chars,
-        }
-        for doc in documents
-    ]
-    st.dataframe(pd.DataFrame(summary_rows), width="stretch", hide_index=True)
-
-    for doc in documents:
-        with st.expander(f"{doc.doc_id}: {doc.filename} ({len(doc.pages)} page(s))"):
-            if doc.total_chars == 0:
-                st.warning("No extractable text found in this document.")
-            for page in doc.pages:
-                st.markdown(f"**Source:** `{doc.filename}` — **Page {page.page_number}**")
-                st.text(page.text or "(blank page)")
+    st.button(
+        "Continue →",
+        key="upload_continue_btn",
+        type="primary",
+        disabled=(len(documents) == 0),
+        on_click=navigate_to,
+        args=("Evidence Analysis",),
+        width="stretch",
+    )

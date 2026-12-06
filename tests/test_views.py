@@ -16,7 +16,7 @@ from src.models import (
 from views import VIEW_REGISTRY, render_page
 from views.common import navigate_to
 from views.conflicts import apply_analysis_result
-from views.decision import apply_decision_result
+from views.decision import apply_decision_result, build_reliability_gauge_svg
 from views.evidence import apply_extracted_evidence
 from views.upload import apply_loaded_documents
 
@@ -31,16 +31,13 @@ class TestViewsRegistry(unittest.TestCase):
         summary = init_case_summary()
         with patch("views.st.warning") as mock_warn, patch(
             "views.render_step_progress"
-        ) as mock_progress, patch(
-            "views.render_step_navigation"
-        ) as mock_nav, patch.dict(
+        ) as mock_progress, patch.dict(
             VIEW_REGISTRY, {"Home Dashboard": lambda s: None}
         ):
             rendered_key = render_page("Nonexistent Page", summary)
         self.assertEqual(rendered_key, "Home Dashboard")
         mock_warn.assert_called_once()
         mock_progress.assert_called_once_with("Home Dashboard")
-        mock_nav.assert_called_once_with("Home Dashboard")
 
     def test_unknown_page_key_unmocked_renders_home_dashboard_fallback(self) -> None:
         summary = init_case_summary()
@@ -176,6 +173,14 @@ class TestViewsRegistry(unittest.TestCase):
         self.assertEqual(fake_state["decision_result"], decision)
         self.assertEqual(summary.decision_status, "APPROVE")
         self.assertEqual(summary.reliability_pct, 96)
+
+    def test_build_reliability_gauge_svg_clamps_and_renders_readout(self) -> None:
+        svg_75 = build_reliability_gauge_svg(75)
+        self.assertIn("<svg", svg_75)
+        self.assertIn("75%", svg_75)
+        self.assertIn("RELIABILITY", svg_75)
+        self.assertIn("100%", build_reliability_gauge_svg(150))
+        self.assertIn("0%", build_reliability_gauge_svg(-10))
 
 
 if __name__ == "__main__":

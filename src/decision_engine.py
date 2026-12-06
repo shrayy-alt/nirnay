@@ -168,7 +168,7 @@ def evaluate_permit_decision(
         )
     elif failed_review_rules:
         outcome = "NEEDS REVIEW"
-        reasons = "; ".join(r.detail for r in failed_review_rules)
+        reasons = "; ".join(r.detail.rstrip(".") for r in failed_review_rules) + "."
         explanation = f"Manual review required: {reasons}"
     else:
         outcome = "APPROVE"

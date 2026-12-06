@@ -14,49 +14,99 @@ from views import render_page
 
 
 def inject_neutral_styles() -> None:
-    """Apply clean, light/dark-compatible neutral styling for cards and progress pills."""
+    """Apply clean, airy light-theme wizard styling centered around ~680px."""
     st.markdown(
         """
         <style>
+        .stApp {
+            background-color: #F8FAFC;
+            color: #0F172A;
+        }
+        .block-container {
+            max-width: 680px;
+            padding-top: 2rem;
+            padding-bottom: 3rem;
+        }
+        h1, h2, h3, h4, p, span, label, div {
+            color: #0F172A;
+        }
         .nirnay-card {
-            border: 1px solid rgba(148, 163, 184, 0.30);
-            background-color: rgba(148, 163, 184, 0.08);
-            border-radius: 10px;
-            padding: 1rem 1.25rem;
-            margin-bottom: 1.25rem;
-            line-height: 1.55;
+            background-color: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            line-height: 1.6;
         }
-        .nirnay-step {
-            border: 1px solid rgba(148, 163, 184, 0.28);
-            background-color: rgba(148, 163, 184, 0.06);
-            border-radius: 8px;
-            padding: 0.65rem 0.75rem;
+        .nirnay-option-card {
+            background-color: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            padding: 0.9rem 1.1rem;
             margin-bottom: 0.5rem;
-            font-size: 0.88rem;
-            font-weight: 500;
-            text-align: center;
         }
-        .nirnay-step-pill {
-            border: 1px solid rgba(148, 163, 184, 0.28);
-            background-color: rgba(148, 163, 184, 0.06);
-            border-radius: 999px;
-            padding: 0.35rem 0.4rem;
-            margin-bottom: 0.75rem;
-            font-size: 0.78rem;
-            font-weight: 500;
-            text-align: center;
-            opacity: 0.8;
+        .nirnay-option-selected {
+            background-color: #EFF6FF;
+            border: 2px solid #3B82F6;
         }
-        .nirnay-step-active {
-            border-color: rgba(59, 130, 246, 0.75);
-            background-color: rgba(59, 130, 246, 0.14);
-            font-weight: 700;
-            opacity: 1;
+        .nirnay-hero-approve {
+            background-color: #F0FDF4;
+            border: 1px solid #BBF7D0;
+            border-left: 5px solid #16A34A;
+            border-radius: 12px;
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 1rem;
         }
-        .nirnay-step-done {
-            border-color: rgba(34, 197, 94, 0.55);
-            background-color: rgba(34, 197, 94, 0.12);
-            opacity: 1;
+        .nirnay-hero-review {
+            background-color: #FFFBEB;
+            border: 1px solid #FDE68A;
+            border-left: 5px solid #F59E0B;
+            border-radius: 12px;
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 1rem;
+        }
+        .nirnay-hero-insufficient {
+            background-color: #FEF2F2;
+            border: 1px solid #FECACA;
+            border-left: 5px solid #EF4444;
+            border-radius: 12px;
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 1rem;
+        }
+        .nirnay-step-counter {
+            text-align: right;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #475569;
+        }
+        .stButton > button[kind="primary"] {
+            background-color: #3B82F6;
+            border-color: #3B82F6;
+            color: #FFFFFF;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+        .stButton > button[kind="primary"]:hover {
+            background-color: #2563EB;
+            border-color: #2563EB;
+        }
+        .stButton > button, .stDownloadButton > button {
+            border-radius: 10px;
+        }
+        [data-testid="stVerticalBlockBorderWrapper"] {
+            background-color: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        }
+        @media (max-width: 640px) {
+            [data-testid="stPlotlyChart"] {
+                overflow-x: auto;
+            }
+            [data-testid="stPlotlyChart"] > div {
+                min-width: 560px;
+            }
         }
         </style>
         """,
@@ -65,7 +115,7 @@ def inject_neutral_styles() -> None:
 
 
 def init_session_state() -> CaseSummary:
-    """Initialize active case summary, documents, and evidence in session state."""
+    """Initialize active case summary and workflow state in session_state."""
     if "case_summary" not in st.session_state:
         st.session_state["case_summary"] = init_case_summary()
     if "documents" not in st.session_state:
@@ -80,11 +130,13 @@ def init_session_state() -> CaseSummary:
         st.session_state["decision_result"] = None
     if "last_audit_id" not in st.session_state:
         st.session_state["last_audit_id"] = None
+    if "selected_sample_key" not in st.session_state:
+        st.session_state["selected_sample_key"] = None
     return st.session_state["case_summary"]
 
 
 def render_sidebar(case_summary: CaseSummary) -> str:
-    """Render sidebar branding, numbered navigation radio, and active case status."""
+    """Render collapsed quick-jump sidebar navigation and active case status."""
     st.sidebar.title("Nirnay")
     st.sidebar.caption("Evidence Verification & Decision Auditing")
     st.sidebar.markdown("---")
@@ -114,8 +166,8 @@ def main() -> None:
     st.set_page_config(
         page_title="Nirnay",
         page_icon="⚖️",
-        layout="wide",
-        initial_sidebar_state="expanded",
+        layout="centered",
+        initial_sidebar_state="collapsed",
     )
     inject_neutral_styles()
     case_summary = init_session_state()
