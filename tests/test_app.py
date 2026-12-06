@@ -8,6 +8,11 @@ from src.models import NAV_SECTIONS
 APP_PATH = str(Path(__file__).resolve().parent.parent / "app.py")
 
 
+def _go(at: AppTest, section: str) -> None:
+    """Click a sidebar navigation button in AppTest."""
+    at.sidebar.button(key=f"nav_btn_{section}").click().run()
+
+
 class TestNirnayApp(unittest.TestCase):
     def test_app_boots_with_title_and_default_session_state(self) -> None:
         at = AppTest.from_file(APP_PATH, default_timeout=10).run()
@@ -17,43 +22,43 @@ class TestNirnayApp(unittest.TestCase):
             at.session_state["case_summary"].scenario_name,
             "Community Workshop Permit",
         )
-        titles = [el.value for el in at.title]
-        self.assertTrue(any("Nirnay" in t for t in titles))
+        markdown_texts = [el.value for el in at.markdown]
+        self.assertTrue(any("Welcome to" in t and "Nirnay" in t for t in markdown_texts))
+        self.assertTrue(any("Transparent AI. Trustworthy Decisions." in t for t in markdown_texts))
 
     def test_switching_all_eight_navigation_pages_renders_cleanly(self) -> None:
         at = AppTest.from_file(APP_PATH, default_timeout=10).run()
         for idx, section in enumerate(NAV_SECTIONS, start=1):
-            at.sidebar.radio[0].set_value(section).run()
+            _go(at, section)
             self.assertFalse(
                 at.exception,
                 f"Exception when switching to {section}: {at.exception}",
             )
+            markdown_texts = [el.value for el in at.markdown]
             if section == "Home Dashboard":
-                self.assertTrue(any("Nirnay" in el.value for el in at.title))
+                self.assertTrue(any("Welcome to" in el.value for el in at.markdown))
             else:
                 self.assertTrue(
                     any(section in el.value for el in at.header),
                     f"Expected header for {section}",
                 )
-            markdown_texts = [el.value for el in at.markdown]
-            self.assertTrue(
-                any(f"{idx} of 8" in txt for txt in markdown_texts),
-                f"Expected '{idx} of 8' counter for {section}",
-            )
+                self.assertTrue(
+                    any(f"{idx} of 8" in txt for txt in markdown_texts),
+                    f"Expected '{idx} of 8' counter for {section}",
+                )
 
-    def test_boundary_navigation_buttons_are_disabled_at_first_and_last_steps(self) -> None:
+    def test_theme_toggle_switches_between_light_and_dark(self) -> None:
         at = AppTest.from_file(APP_PATH, default_timeout=10).run()
-        back_home = next(b for b in at.button if b.label == "←")
-        self.assertTrue(back_home.disabled)
+        self.assertEqual(at.session_state["theme_mode"], "light")
+        at.button(key="top_theme_toggle").click().run()
+        self.assertFalse(at.exception)
+        self.assertEqual(at.session_state["theme_mode"], "dark")
+        at.button(key="top_theme_toggle").click().run()
+        self.assertEqual(at.session_state["theme_mode"], "light")
 
-        at.sidebar.radio[0].set_value(NAV_SECTIONS[-1]).run()
-        back_last = next(b for b in at.button if b.label == "←")
-        self.assertFalse(back_last.disabled)
-
-    def test_guided_buttons_advance_and_return_between_steps(self) -> None:
+    def test_quick_action_cards_and_back_button_navigate_cleanly(self) -> None:
         at = AppTest.from_file(APP_PATH, default_timeout=10).run()
-        start_btn = next(b for b in at.button if b.label == "Start Audit →")
-        start_btn.click().run()
+        at.button(key="qa_upload").click().run()
         self.assertFalse(at.exception)
         self.assertEqual(at.session_state["nav_section"], "Document Upload")
 
@@ -62,14 +67,14 @@ class TestNirnayApp(unittest.TestCase):
         self.assertFalse(at.exception)
         self.assertEqual(at.session_state["nav_section"], "Home Dashboard")
 
-    def test_sidebar_shows_numbered_format_and_pipeline_caption(self) -> None:
+    def test_sidebar_shows_workspace_monitoring_and_case_overview_card(self) -> None:
         at = AppTest.from_file(APP_PATH, default_timeout=10).run()
-        radio = at.sidebar.radio[0]
-        self.assertEqual(radio.format_func("Home Dashboard"), "1. Home Dashboard")
-        sidebar_captions = [c.value for c in at.sidebar.caption]
+        sidebar_markdown = [m.value for m in at.sidebar.markdown]
+        self.assertTrue(any("WORKSPACE" in m for m in sidebar_markdown))
+        self.assertTrue(any("MONITORING" in m for m in sidebar_markdown))
         self.assertTrue(
-            any("Pipeline:" in text and "0 / 9" in text for text in sidebar_captions),
-            f"Expected pipeline progress caption in sidebar, got: {sidebar_captions}",
+            any("Case Overview" in m and "0 / 9 stages" in m for m in sidebar_markdown),
+            f"Expected Case Overview card in sidebar, got: {sidebar_markdown}",
         )
 
     def test_document_upload_loads_sample_case_and_updates_summary(self) -> None:
@@ -77,7 +82,7 @@ class TestNirnayApp(unittest.TestCase):
         self.assertIn("documents", at.session_state)
         self.assertEqual(at.session_state["documents"], [])
 
-        at.sidebar.radio[0].set_value("Document Upload").run()
+        _go(at, "Document Upload")
         at.button(key="sample_btn_clean_permit").click().run()
 
         self.assertFalse(at.exception, f"Unexpected exception: {at.exception}")
@@ -91,10 +96,10 @@ class TestNirnayApp(unittest.TestCase):
         at = AppTest.from_file(APP_PATH, default_timeout=10).run()
         self.assertIn("evidence_items", at.session_state)
 
-        at.sidebar.radio[0].set_value("Document Upload").run()
+        _go(at, "Document Upload")
         at.button(key="sample_btn_clean_permit").click().run()
 
-        at.sidebar.radio[0].set_value("Evidence Analysis").run()
+        _go(at, "Evidence Analysis")
         next(b for b in at.button if b.label == "Extract Evidence").click().run()
 
         self.assertFalse(at.exception, f"Unexpected exception: {at.exception}")
@@ -108,13 +113,13 @@ class TestNirnayApp(unittest.TestCase):
         at = AppTest.from_file(APP_PATH, default_timeout=10).run()
         self.assertIn("analysis_result", at.session_state)
 
-        at.sidebar.radio[0].set_value("Document Upload").run()
+        _go(at, "Document Upload")
         at.button(key="sample_btn_conflict_permit").click().run()
 
-        at.sidebar.radio[0].set_value("Evidence Analysis").run()
+        _go(at, "Evidence Analysis")
         next(b for b in at.button if b.label == "Extract Evidence").click().run()
 
-        at.sidebar.radio[0].set_value("Conflict Detection").run()
+        _go(at, "Conflict Detection")
         self.assertFalse(at.exception, f"Unexpected exception: {at.exception}")
         self.assertEqual(at.session_state["case_summary"].conflicts_count, 1)
 
@@ -127,14 +132,14 @@ class TestNirnayApp(unittest.TestCase):
 
     def test_decision_report_approves_clean_permit_end_to_end(self) -> None:
         at = AppTest.from_file(APP_PATH, default_timeout=10).run()
-        at.sidebar.radio[0].set_value("Document Upload").run()
+        _go(at, "Document Upload")
         at.button(key="sample_btn_clean_permit").click().run()
 
-        at.sidebar.radio[0].set_value("Evidence Analysis").run()
+        _go(at, "Evidence Analysis")
         next(b for b in at.button if b.label == "Extract Evidence").click().run()
 
-        at.sidebar.radio[0].set_value("Conflict Detection").run()
-        at.sidebar.radio[0].set_value("Decision Report").run()
+        _go(at, "Conflict Detection")
+        _go(at, "Decision Report")
 
         self.assertFalse(at.exception, f"Unexpected exception: {at.exception}")
         self.assertEqual(at.session_state["case_summary"].decision_status, "APPROVE")
@@ -150,21 +155,21 @@ class TestNirnayApp(unittest.TestCase):
                 "views.history.DEFAULT_DB_PATH", temp_db
             ):
                 at = AppTest.from_file(APP_PATH, default_timeout=10).run()
-                at.sidebar.radio[0].set_value("Document Upload").run()
+                _go(at, "Document Upload")
                 at.button(key="sample_btn_clean_permit").click().run()
 
-                at.sidebar.radio[0].set_value("Evidence Analysis").run()
+                _go(at, "Evidence Analysis")
                 next(b for b in at.button if b.label == "Extract Evidence").click().run()
 
-                at.sidebar.radio[0].set_value("Conflict Detection").run()
-                at.sidebar.radio[0].set_value("Decision Report").run()
+                _go(at, "Conflict Detection")
+                _go(at, "Decision Report")
                 next(b for b in at.button if b.label == "Save Audit Snapshot").click().run()
 
                 saved_id = at.session_state["last_audit_id"]
                 self.assertIsNotNone(saved_id)
                 self.assertTrue(str(saved_id).startswith("AUD-"))
 
-                at.sidebar.radio[0].set_value("Audit History").run()
+                _go(at, "Audit History")
                 self.assertFalse(at.exception, f"Unexpected exception: {at.exception}")
                 self.assertTrue(len(at.selectbox) > 0)
 
@@ -173,22 +178,22 @@ class TestNirnayApp(unittest.TestCase):
             temp_db = Path(tmpdir) / "empty_audit.db"
             with patch("views.history.DEFAULT_DB_PATH", temp_db):
                 at = AppTest.from_file(APP_PATH, default_timeout=10).run()
-                at.sidebar.radio[0].set_value("Audit History").run()
+                _go(at, "Audit History")
                 self.assertFalse(at.exception, f"Unexpected exception: {at.exception}")
                 infos = [el.value for el in at.info]
                 self.assertTrue(any("No audit snapshots saved yet" in msg for msg in infos))
 
     def test_evidence_relationship_graph_renders_for_conflict_permit(self) -> None:
         at = AppTest.from_file(APP_PATH, default_timeout=10).run()
-        at.sidebar.radio[0].set_value("Document Upload").run()
+        _go(at, "Document Upload")
         at.button(key="sample_btn_conflict_permit").click().run()
 
-        at.sidebar.radio[0].set_value("Evidence Analysis").run()
+        _go(at, "Evidence Analysis")
         next(b for b in at.button if b.label == "Extract Evidence").click().run()
 
-        at.sidebar.radio[0].set_value("Conflict Detection").run()
-        at.sidebar.radio[0].set_value("Decision Report").run()
-        at.sidebar.radio[0].set_value("Evidence Relationship Graph").run()
+        _go(at, "Conflict Detection")
+        _go(at, "Decision Report")
+        _go(at, "Evidence Relationship Graph")
 
         self.assertFalse(at.exception, f"Unexpected exception: {at.exception}")
         self.assertGreater(len(at.get("plotly_chart")), 0)
@@ -202,17 +207,17 @@ class TestNirnayApp(unittest.TestCase):
                 "views.feedback.DEFAULT_DB_PATH", temp_db
             ):
                 at = AppTest.from_file(APP_PATH, default_timeout=10).run()
-                at.sidebar.radio[0].set_value("Document Upload").run()
+                _go(at, "Document Upload")
                 at.button(key="sample_btn_clean_permit").click().run()
 
-                at.sidebar.radio[0].set_value("Evidence Analysis").run()
+                _go(at, "Evidence Analysis")
                 next(b for b in at.button if b.label == "Extract Evidence").click().run()
 
-                at.sidebar.radio[0].set_value("Conflict Detection").run()
-                at.sidebar.radio[0].set_value("Decision Report").run()
+                _go(at, "Conflict Detection")
+                _go(at, "Decision Report")
                 next(b for b in at.button if b.label == "Save Audit Snapshot").click().run()
 
-                at.sidebar.radio[0].set_value("Outcome Feedback").run()
+                _go(at, "Outcome Feedback")
                 at.selectbox[1].set_value("NEEDS REVIEW").run()
                 at.selectbox[2].set_value("Rule Gap").run()
                 at.text_input[0].set_value("Actual venue inspection needed review.").run()

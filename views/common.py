@@ -14,7 +14,9 @@ def navigate_to(page_key: str) -> None:
 
 
 def render_step_progress(current_page: str) -> None:
-    """Render minimal top wizard bar: back arrow, thin progress bar, and X of 8 counter."""
+    """Render minimal top wizard bar on workflow steps (omitted on Overview)."""
+    if current_page == NAV_SECTIONS[0]:
+        return
     step_num, total = get_step_position(current_page)
     idx = step_num - 1
     prev_target = NAV_SECTIONS[idx - 1] if idx > 0 else NAV_SECTIONS[0]
